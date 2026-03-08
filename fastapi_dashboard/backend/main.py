@@ -2,40 +2,84 @@
 FastAPI backend for swimming workout dashboard.
 """
 
-from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from fastapi.requests import Request
-from fastapi.middleware.cors import CORSMiddleware
-import pandas as pd
-import numpy as np
+import logging
 import os
 import sys
 import uuid
 from pathlib import Path
-from typing import Optional, List
+from typing import List, Optional
+
+import numpy as np
+import pandas as pd
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.requests import Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
 # Add backend directory to path
 sys.path.insert(0, str(Path(__file__).parent))
 
+from pmc_calculator import calculate_pmc
 from analysis_engine import analyze_workout
 from comparison_engine import analyze_multiple_workouts
-from pmc_calculator import calculate_pmc
 from running_analysis import analyze_running_strengths_gaps
+
+# Configure app logging once at startup.
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+logging.basicConfig(
+    level=LOG_LEVEL,
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+# Runtime environment configuration
+ENV = os.getenv("ENV", "production").strip().lower()
+IS_DEV_ENV = ENV in {"dev", "development", "local"}
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+
+
+def parse_cors_origins() -> List[str]:
+    """Parse comma-separated CORS origins from env."""
+    raw_origins = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw_origins:
+        return ["*"] if IS_DEV_ENV else []
+
+    return [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+
+
+def make_serializable(obj):
+    """Convert NumPy/Pandas values to JSON-serializable Python primitives."""
+    if isinstance(obj, (np.integer, np.int64, np.int32, np.int16, np.int8)):
+        return int(obj)
+    if isinstance(obj, (np.floating, np.float64, np.float32, np.float16)):
+        return float(obj)
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, dict):
+        return {k: make_serializable(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [make_serializable(item) for item in obj]
+    if pd.isna(obj):
+        return None
+    return obj
+
 
 # Import database dependencies
 try:
-    from db import get_db, engine, Base, test_db_connection
+    from db import Base, SessionLocal, engine, test_db_connection
     DB_AVAILABLE = engine is not None
     
     # Import models to register them with Base.metadata (if models exist)
     # This is optional - if models don't exist, Base.metadata will be empty
     try:
-        from models import User, StravaToken, Activity  # noqa: F401
-        print("INFO: Database models imported")
+        from models import Activity, StravaToken, User  # noqa: F401
+        logger.info("Database models imported")
     except ImportError:
-        print("INFO: Database models not found - Base.metadata will be empty")
+        logger.info("Database models not found - Base.metadata will be empty")
     
     # Auto-create database tables if DB_AUTO_CREATE is set to true
     if DB_AVAILABLE:
@@ -43,38 +87,52 @@ try:
         if db_auto_create:
             try:
                 Base.metadata.create_all(bind=engine)
-                print("INFO: Database tables auto-created")
+                logger.info("Database tables auto-created")
                 
                 # Run migration to add new columns if they don't exist
                 try:
                     from migrate_add_athlete_info import migrate_add_athlete_info
                     migrate_add_athlete_info()
                 except ImportError:
-                    print("INFO: Migration script not found, skipping column migration")
+                    logger.info("Migration script not found, skipping column migration")
                 except Exception as e:
-                    print(f"WARNING: Migration failed (this is OK if columns already exist): {e}")
+                    logger.warning("Migration failed (this may be expected): %s", e)
             except Exception as e:
-                print(f"WARNING: Failed to auto-create database tables: {e}")
-                print("Database features may not work correctly.")
+                logger.warning("Failed to auto-create database tables: %s", e)
+                logger.warning("Database features may not work correctly.")
         else:
-            print("INFO: DB_AUTO_CREATE not set to true. Skipping automatic table creation.")
-            print("      Set DB_AUTO_CREATE=true to automatically create tables on startup.")
+            logger.info("DB_AUTO_CREATE not set to true. Skipping automatic table creation.")
     else:
-        print("WARNING: DATABASE_URL not set. Database features will be disabled.")
+        logger.warning("DATABASE_URL not set. Database features will be disabled.")
 except ImportError:
     DB_AVAILABLE = False
-    print("WARNING: Database module not available. Database features disabled.")
+    SessionLocal = None
+    logger.warning("Database module not available. Database features disabled.")
 
-app = FastAPI(title="Swimming Workout Dashboard", version="1.0.0")
+app = FastAPI(
+    title="Swimming Workout Dashboard",
+    version="1.0.0",
+    docs_url="/docs" if IS_DEV_ENV else None,
+    redoc_url="/redoc" if IS_DEV_ENV else None,
+)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Avoid leaking internals while preserving details in server logs."""
+    logger.exception("Unhandled exception on path %s", request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # Add CORS middleware
+cors_origins = parse_cors_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify your frontend URL
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=bool(cors_origins and cors_origins != ["*"]),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+logger.info("CORS configured for %d origin(s)", len(cors_origins))
 
 # Setup directories
 # Get the fastapi_dashboard directory (parent of backend)
@@ -99,8 +157,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 # Handle various formats: "true", "True", "TRUE", "1", etc.
 _strava_enabled_raw = os.getenv("STRAVA_ENABLED", "false").strip().lower()
 STRAVA_ENABLED = _strava_enabled_raw in ("true", "1", "yes", "on")
-print(f"DEBUG: STRAVA_ENABLED env var = '{os.getenv('STRAVA_ENABLED', 'NOT SET')}'")
-print(f"DEBUG: STRAVA_ENABLED parsed = {STRAVA_ENABLED}")
+logger.info("STRAVA_ENABLED=%s (env=%s)", STRAVA_ENABLED, os.getenv("STRAVA_ENABLED", "NOT SET"))
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -125,18 +182,16 @@ async def get_config():
             "debug": {...}
         }
     """
-    # Debug: Check raw env var value
-    raw_value = os.getenv("STRAVA_ENABLED", "NOT_SET")
-    
     config = {
         "strava_enabled": STRAVA_ENABLED,
         "db_connected": False,
         "strava_token_stored": False,
-        "debug": {
-            "STRAVA_ENABLED_raw": raw_value,
-            "STRAVA_ENABLED_parsed": STRAVA_ENABLED
-        }
     }
+    if IS_DEV_ENV:
+        config["debug"] = {
+            "STRAVA_ENABLED_raw": os.getenv("STRAVA_ENABLED", "NOT_SET"),
+            "STRAVA_ENABLED_parsed": STRAVA_ENABLED,
+        }
     
     # Check database connection
     if DB_AVAILABLE:
@@ -153,20 +208,14 @@ async def get_config():
     # In a multi-user system, this would check for the current user's token
     if config["db_connected"] and STRAVA_ENABLED:
         try:
-            from db import get_db
             from models import StravaToken
-            
-            # Get a database session
-            db_gen = get_db()
-            db = next(db_gen)
-            
-            try:
+
+            with SessionLocal() as db:
                 # Check if any Strava token exists
                 token_count = db.query(StravaToken).count()
                 config["strava_token_stored"] = token_count > 0
-            finally:
-                db.close()
         except Exception:
+            logger.exception("Failed to check Strava token availability")
             # If we can't check, assume false
             config["strava_token_stored"] = False
     
@@ -190,6 +239,9 @@ async def debug_strava_athlete(athlete_id: Optional[int] = None):
             "lastname": str
         }
     """
+    if not IS_DEV_ENV:
+        raise HTTPException(status_code=404, detail="Not found")
+
     # Import here to avoid circular dependencies
     if not STRAVA_ENABLED:
         return JSONResponse(
@@ -199,7 +251,6 @@ async def debug_strava_athlete(athlete_id: Optional[int] = None):
     
     try:
         import httpx
-        from db import get_db
         from models import User, StravaToken
         from strava_store import ensure_valid_access_token
         
@@ -209,11 +260,7 @@ async def debug_strava_athlete(athlete_id: Optional[int] = None):
                 content={"error": "Database not available. Athlete check requires database."}
             )
         
-        # Get database session
-        db_gen = get_db()
-        db = next(db_gen)
-        
-        try:
+        with SessionLocal() as db:
             # If athlete_id not provided, get the most recent token
             if not athlete_id:
                 token = db.query(StravaToken).join(User).order_by(StravaToken.updated_at.desc()).first()
@@ -266,19 +313,16 @@ async def debug_strava_athlete(athlete_id: Optional[int] = None):
                     "firstname": athlete_data.get("firstname"),
                     "lastname": athlete_data.get("lastname")
                 }
-        finally:
-            db.close()
     except ImportError as e:
         return JSONResponse(
             status_code=503,
             content={"error": "Strava integration not available", "details": str(e)}
         )
     except Exception as e:
-        import traceback
-        print(f"ERROR: Exception in /debug/strava-athlete: {str(e)}\n{traceback.format_exc()}")
+        logger.exception("Exception in /debug/strava-athlete")
         return JSONResponse(
             status_code=500,
-            content={"error": f"Error checking Strava athlete: {str(e)}"}
+            content={"error": "Error checking Strava athlete"}
         )
 
 
@@ -293,22 +337,19 @@ if STRAVA_ENABLED:
             from strava_oauth import router as strava_router
         
         app.include_router(strava_router)
-        print(f"INFO: Strava OAuth routes loaded successfully. Routes available at /strava/*")
+        logger.info("Strava OAuth routes loaded successfully")
     except ImportError as e:
-        print(f"WARNING: Could not import Strava OAuth routes: {e}")
-        print("Strava features will be disabled.")
+        logger.warning("Could not import Strava OAuth routes: %s", e)
+        logger.warning("Strava features will be disabled.")
         STRAVA_ENABLED = False
     except Exception as e:
-        print(f"ERROR: An unexpected error occurred while loading Strava OAuth routes: {e}")
-        import traceback
-        traceback.print_exc()
-        print("Strava features will be disabled.")
+        logger.exception("Unexpected error while loading Strava OAuth routes: %s", e)
+        logger.warning("Strava features will be disabled.")
         STRAVA_ENABLED = False
 else:
-    print("INFO: Strava integration is disabled via STRAVA_ENABLED environment variable.")
+    logger.info("Strava integration is disabled via STRAVA_ENABLED environment variable.")
 
 # Import dev routes only when ENV=dev
-ENV = os.getenv("ENV", "").lower()
 if ENV == "dev":
     try:
         try:
@@ -317,13 +358,13 @@ if ENV == "dev":
             from dev_routes import router as dev_router
         
         app.include_router(dev_router)
-        print("INFO: Dev routes loaded. Available at /dev/*")
+        logger.info("Dev routes loaded. Available at /dev/*")
     except ImportError as e:
-        print(f"WARNING: Could not import dev routes: {e}")
+        logger.warning("Could not import dev routes: %s", e)
     except Exception as e:
-        print(f"WARNING: Error loading dev routes: {e}")
+        logger.warning("Error loading dev routes: %s", e)
 else:
-    print(f"INFO: Dev routes disabled (ENV={ENV}, not 'dev')")
+    logger.info("Dev routes disabled (ENV=%s, not 'dev')", ENV)
 
 
 @app.post("/api/analyze")
@@ -340,7 +381,7 @@ async def analyze_workout_file(file: UploadFile = File(...)):
         - pros/cons
         - prescription
     """
-    if not file.filename or not file.filename.endswith('.csv'):
+    if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="File must be a CSV file")
     
     # Save uploaded file
@@ -348,9 +389,14 @@ async def analyze_workout_file(file: UploadFile = File(...)):
     file_path = UPLOAD_DIR / f"{file_id}.csv"
     
     try:
-        # Read and save file
-        contents = await file.read()
-        with open(file_path, 'wb') as f:
+        # Read and save file with size guard to avoid memory abuse.
+        contents = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File too large. Max upload size is {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+            )
+        with open(file_path, "wb") as f:
             f.write(contents)
         
         # Load CSV
@@ -362,44 +408,20 @@ async def analyze_workout_file(file: UploadFile = File(...)):
         # Analyze workout
         analysis = analyze_workout(df)
         
-        # Clean up uploaded file
-        if file_path.exists():
-            os.remove(file_path)
+        file_path.unlink(missing_ok=True)
         
-        # Convert to JSON-serializable format (handle any remaining NumPy types)
-        def make_serializable(obj):
-            if isinstance(obj, (np.integer, np.int64, np.int32, np.int16, np.int8)):
-                return int(obj)
-            elif isinstance(obj, (np.floating, np.float64, np.float32, np.float16)):
-                return float(obj)
-            elif isinstance(obj, np.ndarray):
-                return obj.tolist()
-            elif isinstance(obj, np.bool_):
-                return bool(obj)
-            elif isinstance(obj, dict):
-                return {k: make_serializable(v) for k, v in obj.items()}
-            elif isinstance(obj, list):
-                return [make_serializable(item) for item in obj]
-            elif pd.isna(obj):
-                return None
-            return obj
-        
-        # Ensure all values are JSON serializable
-        serializable_analysis = make_serializable(analysis)
-        
-        return JSONResponse(content=serializable_analysis)
+        return JSONResponse(content=make_serializable(analysis))
     
     except pd.errors.EmptyDataError:
-        if file_path.exists():
-            os.remove(file_path)
+        file_path.unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail="CSV file is empty or invalid")
+    except HTTPException:
+        file_path.unlink(missing_ok=True)
+        raise
     except Exception as e:
-        # Clean up on error
-        if file_path.exists():
-            os.remove(file_path)
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Error analyzing file: {str(e)}")
+        file_path.unlink(missing_ok=True)
+        logger.exception("Error analyzing upload '%s'", file.filename)
+        raise HTTPException(status_code=500, detail="Error analyzing file")
 
 
 @app.post("/api/compare")
@@ -428,7 +450,7 @@ async def compare_workouts(files: List[UploadFile] = File(...)):
     try:
         # Process all uploaded files
         for file in files:
-            if not file.filename.endswith('.csv'):
+            if not file.filename.lower().endswith(".csv"):
                 continue
             
             # Save uploaded file
@@ -436,9 +458,14 @@ async def compare_workouts(files: List[UploadFile] = File(...)):
             file_path = UPLOAD_DIR / f"{file_id}.csv"
             file_paths.append(file_path)
             
-            # Read and save file
-            contents = await file.read()
-            with open(file_path, 'wb') as f:
+            # Read and save file with size guard to avoid memory abuse.
+            contents = await file.read(MAX_UPLOAD_BYTES + 1)
+            if len(contents) > MAX_UPLOAD_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"One or more files exceed {MAX_UPLOAD_BYTES // (1024 * 1024)} MB",
+                )
+            with open(file_path, "wb") as f:
                 f.write(contents)
             
             # Load CSV
@@ -457,34 +484,17 @@ async def compare_workouts(files: List[UploadFile] = File(...)):
             if file_path.exists():
                 os.remove(file_path)
         
-        # Convert to JSON-serializable format
-        def make_serializable(obj):
-            if isinstance(obj, (np.integer, np.int64, np.int32, np.int16, np.int8)):
-                return int(obj)
-            elif isinstance(obj, (np.floating, np.float64, np.float32, np.float16)):
-                return float(obj)
-            elif isinstance(obj, np.ndarray):
-                return obj.tolist()
-            elif isinstance(obj, np.bool_):
-                return bool(obj)
-            elif isinstance(obj, dict):
-                return {k: make_serializable(v) for k, v in obj.items()}
-            elif isinstance(obj, list):
-                return [make_serializable(item) for item in obj]
-            elif pd.isna(obj):
-                return None
-            return obj
-        
-        serializable_comparison = make_serializable(comparison)
-        
-        return JSONResponse(content=serializable_comparison)
+        return JSONResponse(content=make_serializable(comparison))
     
-    except Exception as e:
-        # Clean up on error
+    except HTTPException:
         for file_path in file_paths:
-            if file_path.exists():
-                os.remove(file_path)
-        raise HTTPException(status_code=500, detail=f"Error comparing workouts: {str(e)}")
+            file_path.unlink(missing_ok=True)
+        raise
+    except Exception as e:
+        for file_path in file_paths:
+            file_path.unlink(missing_ok=True)
+        logger.exception("Error comparing uploaded workouts")
+        raise HTTPException(status_code=500, detail="Error comparing workouts")
 
 
 @app.get("/api/health")
@@ -647,11 +657,7 @@ async def get_activities(athlete_id: Optional[int] = None, limit: int = 10):
         )
     
     try:
-        # Get database session
-        db_gen = get_db()
-        db = next(db_gen)
-        
-        try:
+        with SessionLocal() as db:
             # Find user by athlete_id
             user = db.query(User).filter(User.strava_athlete_id == athlete_id).first()
             
@@ -695,17 +701,14 @@ async def get_activities(athlete_id: Optional[int] = None, limit: int = 10):
                 "count": len(formatted_activities),
                 "activities": formatted_activities
             }
-        
-        finally:
-            db.close()
     
     except HTTPException:
         raise
-    except Exception as e:
-        print(f"ERROR: Failed to get activities: {str(e)}")
+    except Exception:
+        logger.exception("Failed to get activities for athlete_id=%s", athlete_id)
         raise HTTPException(
             status_code=500,
-            detail=f"Error retrieving activities: {str(e)}"
+            detail="Error retrieving activities"
         )
 
 
@@ -753,11 +756,7 @@ async def get_pmc_data(athlete_id: Optional[int] = None, days: int = 180, sport:
         )
     
     try:
-        # Get database session
-        db_gen = get_db()
-        db = next(db_gen)
-        
-        try:
+        with SessionLocal() as db:
             # Find user by athlete_id
             user = db.query(User).filter(User.strava_athlete_id == athlete_id).first()
             
@@ -774,17 +773,14 @@ async def get_pmc_data(athlete_id: Optional[int] = None, days: int = 180, sport:
             )
             
             return pmc_data
-            
-        finally:
-            db.close()
     
     except HTTPException:
         raise
-    except Exception as e:
-        import traceback
+    except Exception:
+        logger.exception("Failed to calculate PMC for athlete_id=%s", athlete_id)
         raise HTTPException(
             status_code=500,
-            detail=f"Error calculating PMC data: {str(e)}\n\n{traceback.format_exc()}"
+            detail="Error calculating PMC data"
         )
 
 
@@ -833,11 +829,7 @@ async def get_running_insights(athlete_id: Optional[int] = None, days: int = 90)
         )
     
     try:
-        # Get database session
-        db_gen = get_db()
-        db = next(db_gen)
-        
-        try:
+        with SessionLocal() as db:
             # Find user by athlete_id
             user = db.query(User).filter(User.strava_athlete_id == athlete_id).first()
             
@@ -859,17 +851,14 @@ async def get_running_insights(athlete_id: Optional[int] = None, days: int = 90)
             )
             
             return analysis
-            
-        finally:
-            db.close()
     
     except HTTPException:
         raise
-    except Exception as e:
-        import traceback
+    except Exception:
+        logger.exception("Failed to analyze running insights for athlete_id=%s", athlete_id)
         raise HTTPException(
             status_code=500,
-            detail=f"Error analyzing running data: {str(e)}\n\n{traceback.format_exc()}"
+            detail="Error analyzing running data"
         )
 
 
@@ -883,11 +872,11 @@ async def startup_event():
         try:
             from strava_background_sync import start_background_sync
             start_background_sync()
-            print("INFO: Background sync job started")
+            logger.info("Background sync job started")
         except ImportError:
-            print("WARNING: Background sync module not available")
+            logger.warning("Background sync module not available")
         except Exception as e:
-            print(f"WARNING: Failed to start background sync: {e}")
+            logger.warning("Failed to start background sync: %s", e)
 
 
 @app.on_event("shutdown")
@@ -897,11 +886,11 @@ async def shutdown_event():
         try:
             from strava_background_sync import stop_background_sync
             stop_background_sync()
-            print("INFO: Background sync job stopped")
+            logger.info("Background sync job stopped")
         except ImportError:
             pass
         except Exception as e:
-            print(f"WARNING: Error stopping background sync: {e}")
+            logger.warning("Error stopping background sync: %s", e)
 
 
 if __name__ == "__main__":

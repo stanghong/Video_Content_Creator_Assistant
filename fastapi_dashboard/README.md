@@ -251,6 +251,14 @@ STRAVA_SCOPE=read,activity:read_all
 
 # Optional: Enable background sync
 BACKGROUND_SYNC_ENABLED=true
+
+# Production hardening
+# Comma-separated frontend origins allowed for CORS (required in production)
+CORS_ORIGINS=https://your-frontend.example.com
+# Max upload size in bytes for /api/analyze and /api/compare (default: 10485760)
+MAX_UPLOAD_BYTES=10485760
+# Use "dev" to enable /docs and /redoc
+ENV=production
 ```
 
 See `RENDER_STRAVA_SETUP.md` for detailed setup instructions.

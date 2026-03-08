@@ -2,9 +2,11 @@
 Strava OAuth integration for importing workouts.
 """
 
+import logging
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse, HTMLResponse
 import os
+import time
 from typing import Optional
 
 try:
@@ -15,15 +17,16 @@ except ImportError:
 
 # Import database dependencies
 try:
-    from db import get_db
+    from db import engine, get_db
     from models import User, StravaToken
     from strava_store import get_or_create_user, upsert_strava_token, ensure_valid_access_token, get_token_for_athlete, upsert_activity
-    DB_AVAILABLE = True
+    DB_AVAILABLE = engine is not None
 except ImportError:
     DB_AVAILABLE = False
     print("Warning: Database not available. Token persistence will not work.")
 
 router = APIRouter(prefix="/strava", tags=["strava"])
+logger = logging.getLogger(__name__)
 
 # Strava OAuth configuration
 STRAVA_CLIENT_ID = os.getenv("STRAVA_CLIENT_ID", "")
@@ -33,6 +36,21 @@ STRAVA_REDIRECT_URI = os.getenv("STRAVA_REDIRECT_URI", "")
 # In-memory token storage (in production, use database or secure storage)
 # Key: user_id (for now, using session or simple identifier)
 strava_tokens = {}
+
+
+def get_in_memory_access_token(athlete_id: Optional[int] = None) -> Optional[str]:
+    """Return the in-memory token for the current local user, if it matches the athlete."""
+    user_id = "default_user"
+    tokens = strava_tokens.get(user_id)
+    if not tokens:
+        return None
+
+    athlete = tokens.get("athlete", {})
+    stored_athlete_id = athlete.get("id")
+    if athlete_id and stored_athlete_id and stored_athlete_id != athlete_id:
+        return None
+
+    return tokens.get("access_token")
 
 
 @router.get("/login")
@@ -297,23 +315,17 @@ async def strava_callback(
     except HTTPException:
         # Re-raise HTTPException as-is (don't wrap it)
         raise
-    except httpx.HTTPStatusError as e:
-        error_detail = e.response.text
-        try:
-            error_json = e.response.json()
-            error_detail = str(error_json)
-        except:
-            pass
+    except httpx.HTTPStatusError:
+        logger.exception("Failed to exchange Strava auth code for token")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to exchange code for token: {error_detail}"
+            detail="Failed to exchange code for token"
         )
-    except Exception as e:
-        import traceback
-        error_trace = traceback.format_exc()
+    except Exception:
+        logger.exception("Unexpected error during Strava OAuth callback")
         raise HTTPException(
             status_code=500,
-            detail=f"Error during Strava OAuth: {str(e)}\n\nTraceback:\n{error_trace}"
+            detail="Error during Strava OAuth"
         )
 
 
@@ -353,12 +365,6 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
             detail="limit must be between 1 and 200"
         )
     
-    if not DB_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Database not available. Activity caching requires database."
-        )
-    
     if httpx is None:
         raise HTTPException(
             status_code=500,
@@ -366,19 +372,19 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
         )
     
     try:
-        # Get database session
-        db_gen = get_db()
-        db = next(db_gen)
-        
-        try:
+        db = None
+        access_token = None
+
+        if DB_AVAILABLE:
+            db_gen = get_db()
+            db = next(db_gen)
+
             # Ensure we have a valid access token (refresh if needed)
             access_token = await ensure_valid_access_token(db, athlete_id)
-            
+
             if not access_token:
-                # Check if token exists but refresh failed
                 token = get_token_for_athlete(db, athlete_id)
                 if token:
-                    # Log token details for debugging
                     current_time = int(time.time())
                     print(f"DEBUG: Token exists but refresh failed or token invalid")
                     print(f"DEBUG: Token expires_at: {token.expires_at}, current_time: {current_time}")
@@ -388,53 +394,55 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                         status_code=401,
                         detail="Strava access token expired or invalid. The token refresh may have failed. Please reconnect your Strava account."
                     )
-                else:
-                    raise HTTPException(
-                        status_code=401,
-                        detail="No valid token found for this athlete_id. Please reconnect Strava."
-                    )
-            
-            # Get or create user for this athlete
+                raise HTTPException(
+                    status_code=401,
+                    detail="No valid token found for this athlete_id. Please reconnect Strava."
+                )
+        else:
+            access_token = get_in_memory_access_token(athlete_id)
+            if not access_token:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Not connected to Strava. Please reconnect your Strava account."
+                )
+
+        activities = None
+
+        if db is not None:
             user = get_or_create_user(db, athlete_id)
-            
-            # Use sync service with retry logic and rate limiting
             use_sync_service = True
             try:
                 from strava_sync import sync_activities
                 incremental_param = request.query_params.get("incremental", "false").lower() == "true"
-                
-                sync_result = await sync_activities(
+
+                await sync_activities(
                     db=db,
                     athlete_id=athlete_id,
                     limit=limit,
                     incremental=incremental_param,
-                    max_pages=1  # For import-latest, just get first page
+                    max_pages=1
                 )
-                
-                # Fetch activities from database that were just synced
+
                 from sqlalchemy import desc
                 from models import Activity
                 recent_activities = db.query(Activity).filter(
                     Activity.user_id == user.id
                 ).order_by(desc(Activity.start_date)).limit(limit).all()
-                
+
                 activities = [act.raw_json for act in recent_activities if act.raw_json]
-                
+
             except ImportError:
                 use_sync_service = False
-            
+
             if not use_sync_service:
-                # Fallback to old method if sync service not available
                 try:
                     from strava_rate_limiter import check_rate_limit, record_api_call
                     from strava_retry import retry_with_backoff
-                    
-                    # Check rate limit
+
                     can_proceed, error_msg = check_rate_limit()
                     if not can_proceed:
                         raise HTTPException(status_code=429, detail=error_msg)
-                    
-                    # Fetch activities from Strava API with retry
+
                     async with httpx.AsyncClient() as client:
                         async def fetch_activities():
                             record_api_call()
@@ -444,15 +452,14 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                                 params={"per_page": limit, "page": 1},
                                 timeout=30.0
                             )
-                        
+
                         activities_response = await retry_with_backoff(
                             fetch_activities,
                             description="Fetching Strava activities"
                         )
                         activities_response.raise_for_status()
                         activities = activities_response.json()
-                        
-                        # Upsert activities (old method)
+
                         for activity_data in activities:
                             try:
                                 activity_payload = {
@@ -473,119 +480,110 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                                 print(f"WARNING: Failed to upsert activity {activity_data.get('id')}: {str(e)}")
                                 continue
                 except ImportError:
-                    # Ultimate fallback - no rate limiting or retry
-                    async with httpx.AsyncClient() as client:
-                        activities_response = await client.get(
+                    activities = None
+
+        if activities is None:
+            try:
+                from strava_rate_limiter import check_rate_limit, record_api_call
+                from strava_retry import retry_with_backoff
+
+                can_proceed, error_msg = check_rate_limit()
+                if not can_proceed:
+                    raise HTTPException(status_code=429, detail=error_msg)
+
+                async with httpx.AsyncClient() as client:
+                    async def fetch_activities():
+                        record_api_call()
+                        return await client.get(
                             "https://www.strava.com/api/v3/athlete/activities",
                             headers={"Authorization": f"Bearer {access_token}"},
-                            params={"per_page": limit, "page": 1}
+                            params={"per_page": limit, "page": 1},
+                            timeout=30.0
                         )
-                        activities_response.raise_for_status()
-                        activities = activities_response.json()
-                        
-                        # Upsert activities
-                        for activity_data in activities:
-                            try:
-                                activity_payload = {
-                                    "id": activity_data.get("id"),
-                                    "sport_type": activity_data.get("sport_type"),
-                                    "type": activity_data.get("type"),
-                                    "start_date": activity_data.get("start_date"),
-                                    "distance": activity_data.get("distance"),
-                                    "moving_time": activity_data.get("moving_time"),
-                                    "elapsed_time": activity_data.get("elapsed_time"),
-                                    "average_heartrate": activity_data.get("average_heartrate"),
-                                    "max_heartrate": activity_data.get("max_heartrate"),
-                                    "total_elevation_gain": activity_data.get("total_elevation_gain"),
-                                    "raw_json": activity_data
-                                }
-                                upsert_activity(db, user.id, activity_payload)
-                            except Exception as e:
-                                print(f"WARNING: Failed to upsert activity {activity_data.get('id')}: {str(e)}")
-                                continue
-            
-            # Format activities for response
-            # If using sync service, activities are already in DB, just format them
-            # Otherwise, they were just upserted in the fallback code above
-            imported_activities = []
-            for activity_data in activities:
-                # Format for response (activities already in DB if using sync service)
-                imported_activities.append({
-                    "id": activity_data.get("id"),
-                    "name": activity_data.get("name", "Untitled"),
-                    "type": activity_data.get("sport_type") or activity_data.get("type", "Unknown"),
-                    "start_date": activity_data.get("start_date"),
-                    "distance": activity_data.get("distance", 0)
-                })
-            
-            # Filter for swimming activities with robust matching
-            swim_activities = []
-            for activity in imported_activities:
-                # Get the full activity data from raw_json if available
-                activity_data = None
-                for a in activities:
-                    if a.get("id") == activity["id"]:
-                        activity_data = a
-                        break
-                
-                if activity_data:
-                    sport_type = (activity_data.get("sport_type") or "").lower()
-                    activity_type = (activity_data.get("type") or "").lower()
-                    
-                    # Check if it's a swim: sport_type or type contains "swim"
-                    is_swim = (
-                        "swim" in sport_type or 
-                        "swim" in activity_type or
-                        sport_type in ("swim", "openwaterswim") or
-                        activity_type == "swim"
+
+                    activities_response = await retry_with_backoff(
+                        fetch_activities,
+                        description="Fetching Strava activities"
                     )
-                    
-                    if is_swim:
-                        activity["is_swim"] = True
-                        swim_activities.append(activity)
-                    else:
-                        activity["is_swim"] = False
-                else:
-                    # Fallback: check type field
-                    activity_type = (activity.get("type") or "").lower()
-                    if "swim" in activity_type:
-                        activity["is_swim"] = True
-                        swim_activities.append(activity)
-                    else:
-                        activity["is_swim"] = False
-            
-            # Collect distinct sport_type and type values for diagnostics
-            distinct_sport_types = set()
-            distinct_types = set()
-            for activity_data in activities:
-                if activity_data.get("sport_type"):
-                    distinct_sport_types.add(activity_data.get("sport_type"))
-                if activity_data.get("type"):
-                    distinct_types.add(activity_data.get("type"))
-            
-            # Log swim filtering results with diagnostics
-            print(f"INFO: Imported {len(imported_activities)} activities, found {len(swim_activities)} swimming activities")
-            if len(swim_activities) == 0 and len(imported_activities) > 0:
-                print(f"WARNING: No swimming activities found in {len(imported_activities)} activities from page 1. "
-                      f"Distinct sport_type values: {sorted(distinct_sport_types)}, "
-                      f"Distinct type values: {sorted(distinct_types)}")
-            
-            return {
-                "status": "success",
-                "count": len(imported_activities),
-                "swim_count": len(swim_activities),
-                "pages_fetched": 1,
-                "activities": imported_activities,
-                "swim_activities": swim_activities,
-                "diagnostics": {
-                    "distinct_sport_types": sorted(list(distinct_sport_types)),
-                    "distinct_types": sorted(list(distinct_types)),
-                    "total_scanned": len(imported_activities)
-                } if len(swim_activities) == 0 else None
-            }
-        
-        finally:
-            db.close()
+                    activities_response.raise_for_status()
+                    activities = activities_response.json()
+            except ImportError:
+                async with httpx.AsyncClient() as client:
+                    activities_response = await client.get(
+                        "https://www.strava.com/api/v3/athlete/activities",
+                        headers={"Authorization": f"Bearer {access_token}"},
+                        params={"per_page": limit, "page": 1},
+                        timeout=30.0
+                    )
+                    activities_response.raise_for_status()
+                    activities = activities_response.json()
+
+        imported_activities = []
+        for activity_data in activities:
+            imported_activities.append({
+                "id": activity_data.get("id"),
+                "name": activity_data.get("name", "Untitled"),
+                "type": activity_data.get("sport_type") or activity_data.get("type", "Unknown"),
+                "sport_type": activity_data.get("sport_type") or activity_data.get("type", "Unknown"),
+                "start_date": activity_data.get("start_date"),
+                "distance": activity_data.get("distance", 0),
+                "moving_time": activity_data.get("moving_time"),
+                "elapsed_time": activity_data.get("elapsed_time"),
+            })
+
+        swim_activities = []
+        for activity in imported_activities:
+            activity_data = None
+            for raw_activity in activities:
+                if raw_activity.get("id") == activity["id"]:
+                    activity_data = raw_activity
+                    break
+
+            if activity_data:
+                sport_type = (activity_data.get("sport_type") or "").lower()
+                activity_type = (activity_data.get("type") or "").lower()
+                is_swim = (
+                    "swim" in sport_type or
+                    "swim" in activity_type or
+                    sport_type in ("swim", "openwaterswim") or
+                    activity_type == "swim"
+                )
+            else:
+                activity_type = (activity.get("type") or "").lower()
+                is_swim = "swim" in activity_type
+
+            activity["is_swim"] = is_swim
+            if is_swim:
+                swim_activities.append(activity)
+
+        distinct_sport_types = set()
+        distinct_types = set()
+        for activity_data in activities:
+            if activity_data.get("sport_type"):
+                distinct_sport_types.add(activity_data.get("sport_type"))
+            if activity_data.get("type"):
+                distinct_types.add(activity_data.get("type"))
+
+        print(f"INFO: Imported {len(imported_activities)} activities, found {len(swim_activities)} swimming activities")
+        if len(swim_activities) == 0 and len(imported_activities) > 0:
+            print(f"WARNING: No swimming activities found in {len(imported_activities)} activities from page 1. "
+                  f"Distinct sport_type values: {sorted(distinct_sport_types)}, "
+                  f"Distinct type values: {sorted(distinct_types)}")
+
+        return {
+            "status": "success",
+            "count": len(imported_activities),
+            "swim_count": len(swim_activities),
+            "pages_fetched": 1,
+            "activities": imported_activities,
+            "swim_activities": swim_activities,
+            "diagnostics": {
+                "distinct_sport_types": sorted(list(distinct_sport_types)),
+                "distinct_types": sorted(list(distinct_types)),
+                "total_scanned": len(imported_activities),
+                "cached": db is not None,
+            } if len(swim_activities) == 0 else None
+        }
     
     except HTTPException:
         raise
@@ -603,17 +601,23 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                 status_code=401,
                 detail="Strava access token expired or invalid. Please reconnect your Strava account."
             )
+        logger.exception("Strava activities fetch failed")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to fetch activities from Strava: {e.response.text}"
+            detail="Failed to fetch activities from Strava"
         )
-    except Exception as e:
-        import traceback
-        print(f"ERROR: Failed to import activities: {str(e)}\n{traceback.format_exc()}")
+    except Exception:
+        logger.exception("Failed to import activities")
         raise HTTPException(
             status_code=500,
-            detail=f"Error importing Strava activities: {str(e)}"
+            detail="Error importing Strava activities"
         )
+    finally:
+        if DB_AVAILABLE:
+            try:
+                db.close()
+            except Exception:
+                pass
 
 
 @router.get("/status")
@@ -759,12 +763,11 @@ async def debug_strava_athlete(athlete_id: Optional[int] = None):
             db.close()
     except HTTPException:
         raise
-    except Exception as e:
-        import traceback
-        print(f"ERROR: Exception in debug_strava_athlete: {str(e)}\n{traceback.format_exc()}")
+    except Exception:
+        logger.exception("Exception in debug_strava_athlete")
         return JSONResponse(
             status_code=500,
-            content={"error": f"Error checking Strava athlete: {str(e)}"}
+            content={"error": "Error checking Strava athlete"}
         )
 
 
@@ -975,15 +978,16 @@ async def analyze_multiple_strava_activities(request: Request, athlete_id: Optio
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
             raise HTTPException(status_code=404, detail="One or more activities not found")
+        logger.exception("Failed to fetch Strava activities for comparison")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to fetch Strava activities: {e.response.text}"
+            detail="Failed to fetch Strava activities"
         )
-    except Exception as e:
-        import traceback
+    except Exception:
+        logger.exception("Error analyzing Strava activities")
         raise HTTPException(
             status_code=500,
-            detail=f"Error analyzing Strava activities: {str(e)}\n\n{traceback.format_exc()}"
+            detail="Error analyzing Strava activities"
         )
 
 
@@ -1133,15 +1137,16 @@ async def analyze_strava_activity(activity_id: int, athlete_id: Optional[int] = 
                 status_code=401,
                 detail=f"Strava authorization failed. Please reconnect your Strava account. Error: {error_detail}"
             )
+        logger.exception("Failed to fetch Strava activity")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to fetch Strava activity: {e.response.text}"
+            detail="Failed to fetch Strava activity"
         )
-    except Exception as e:
-        import traceback
+    except Exception:
+        logger.exception("Error analyzing Strava activity")
         raise HTTPException(
             status_code=500,
-            detail=f"Error analyzing Strava activity: {str(e)}\n\n{traceback.format_exc()}"
+            detail="Error analyzing Strava activity"
         )
 
 
@@ -1209,11 +1214,11 @@ async def sync_strava_activities(
             status_code=400,
             detail=str(e)
         )
-    except Exception as e:
-        import traceback
+    except Exception:
+        logger.exception("Sync failed")
         raise HTTPException(
             status_code=500,
-            detail=f"Sync failed: {str(e)}\n\n{traceback.format_exc()}"
+            detail="Sync failed"
         )
 
 

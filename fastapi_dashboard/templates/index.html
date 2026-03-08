@@ -12,14 +12,14 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             padding: 20px;
         }
-        
+
         .container {
             max-width: 1400px;
             margin: 0 auto;
@@ -28,25 +28,25 @@
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
             overflow: hidden;
         }
-        
+
         .header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             padding: 30px;
             text-align: center;
         }
-        
+
         .header h1 {
             font-size: 2.5em;
             margin-bottom: 10px;
         }
-        
+
         .upload-section {
             padding: 40px;
             text-align: center;
             border-bottom: 2px solid #f0f0f0;
         }
-        
+
         .upload-box {
             border: 3px dashed #667eea;
             border-radius: 15px;
@@ -54,21 +54,21 @@
             background: #f8f9ff;
             transition: all 0.3s;
         }
-        
+
         .upload-box:hover {
             border-color: #764ba2;
             background: #f0f2ff;
         }
-        
+
         .upload-box.dragover {
             border-color: #764ba2;
             background: #e8ebff;
         }
-        
+
         input[type="file"] {
             display: none;
         }
-        
+
         .upload-btn {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -79,20 +79,20 @@
             cursor: pointer;
             transition: transform 0.2s;
         }
-        
+
         .upload-btn:hover {
             transform: scale(1.05);
         }
-        
+
         .results {
             display: none;
             padding: 40px;
         }
-        
+
         .results.show {
             display: block;
         }
-        
+
         .coach-summary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -101,14 +101,14 @@
             margin-bottom: 30px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
-        
+
         .coach-summary h2 {
             color: white;
             font-size: 1.5em;
             margin-bottom: 20px;
             text-align: center;
         }
-        
+
         .coach-summary-item {
             margin: 20px 0;
             padding: 15px;
@@ -116,7 +116,7 @@
             border-radius: 10px;
             border-left: 4px solid white;
         }
-        
+
         .coach-summary-item strong {
             display: block;
             font-size: 0.9em;
@@ -125,25 +125,25 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        
+
         .coach-summary-item p {
             margin: 0;
             font-size: 1.1em;
             line-height: 1.6;
         }
-        
+
         .coach-summary .headline {
             border-left-color: #2ecc71;
         }
-        
+
         .coach-summary .constraint {
             border-left-color: #f39c12;
         }
-        
+
         .coach-summary .action {
             border-left-color: #3498db;
         }
-        
+
         .grade-section {
             text-align: center;
             padding: 30px;
@@ -151,72 +151,72 @@
             border-radius: 15px;
             margin-bottom: 30px;
         }
-        
+
         .grade-letter {
             font-size: 120px;
             font-weight: bold;
             margin: 20px 0;
         }
-        
+
         .grade-a { color: #2ecc71; }
         .grade-b { color: #3498db; }
         .grade-c { color: #f39c12; }
         .grade-d { color: #e74c3c; }
-        
+
         .verdict {
             font-size: 1.3em;
             color: #555;
             margin-top: 20px;
         }
-        
+
         .score {
             font-size: 1.1em;
             color: #777;
             margin-top: 10px;
         }
-        
+
         .metrics-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 20px;
             margin-bottom: 30px;
         }
-        
+
         .metric-card {
             background: #f8f9ff;
             padding: 20px;
             border-radius: 10px;
             border-left: 4px solid #667eea;
         }
-        
+
         .metric-label {
             color: #777;
             font-size: 0.9em;
             margin-bottom: 5px;
         }
-        
+
         .metric-value {
             font-size: 1.8em;
             font-weight: bold;
             color: #333;
         }
-        
+
         .sub-scores {
             margin: 30px 0;
         }
-        
+
         .sub-score-item {
             display: flex;
             align-items: center;
             margin-bottom: 15px;
         }
-        
+
         .sub-score-label {
             width: 200px;
             font-weight: bold;
             color: #555;
         }
-        
+
         .sub-score-bar {
             flex: 1;
             height: 30px;
@@ -225,7 +225,7 @@
             overflow: hidden;
             position: relative;
         }
-        
+
         .sub-score-fill {
             height: 100%;
             background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
@@ -237,55 +237,55 @@
             color: white;
             font-weight: bold;
         }
-        
+
         .pros-cons {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 30px;
             margin: 30px 0;
         }
-        
+
         .pros, .cons {
             padding: 20px;
             border-radius: 10px;
         }
-        
+
         .pros {
             background: #e8f5e9;
             border-left: 4px solid #2ecc71;
         }
-        
+
         .cons {
             background: #ffebee;
             border-left: 4px solid #e74c3c;
         }
-        
+
         .pros h3, .cons h3 {
             margin-bottom: 15px;
             font-size: 1.3em;
         }
-        
+
         .pros ul, .cons ul {
             list-style: none;
         }
-        
+
         .pros li, .cons li {
             padding: 10px 0;
             border-bottom: 1px solid rgba(0,0,0,0.1);
         }
-        
+
         .pros li:before {
             content: "✓ ";
             color: #2ecc71;
             font-weight: bold;
         }
-        
+
         .cons li:before {
             content: "✗ ";
             color: #e74c3c;
             font-weight: bold;
         }
-        
+
         .prescription {
             background: #fff9e6;
             padding: 25px;
@@ -293,27 +293,27 @@
             border-left: 4px solid #f39c12;
             margin: 30px 0;
         }
-        
+
         .prescription h3 {
             margin-bottom: 15px;
             color: #764ba2;
         }
-        
+
         .prescription-item {
             margin: 15px 0;
         }
-        
+
         .prescription-item strong {
             color: #667eea;
         }
-        
+
         .charts {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 30px;
             margin: 30px 0;
         }
-        
+
         .chart-container {
             background: #ffffff;
             padding: 25px;
@@ -322,12 +322,12 @@
             border: 1px solid #e0e0e0;
             transition: transform 0.2s, box-shadow 0.2s;
         }
-        
+
         .chart-container:hover {
             transform: translateY(-2px);
             box-shadow: 0 6px 16px rgba(0,0,0,0.15);
         }
-        
+
         .chart-container h3 {
             margin-bottom: 20px;
             color: #667eea;
@@ -335,221 +335,221 @@
             border-bottom: 2px solid #f0f0f0;
             padding-bottom: 10px;
         }
-        
+
         .chart-container canvas {
             max-height: 400px;
             width: 100% !important;
         }
-        
+
         .chart-container {
             position: relative;
             height: auto;
             min-height: 300px;
         }
-        
+
         @media (max-width: 768px) {
             body {
                 padding: 10px;
             }
-            
+
             .container {
                 border-radius: 10px;
             }
-            
+
             .header {
                 padding: 20px 15px;
             }
-            
+
             .header h1 {
                 font-size: 1.5em;
                 margin-bottom: 5px;
             }
-            
+
             .header p {
                 font-size: 0.9em;
             }
-            
+
             .upload-section {
                 padding: 20px 15px;
             }
-            
+
             .upload-box {
                 padding: 20px 15px;
             }
-            
+
             .upload-btn {
                 padding: 12px 25px;
                 font-size: 1em;
                 width: 100%;
                 max-width: 300px;
             }
-            
+
             .results {
                 padding: 20px 15px;
             }
-            
+
             .coach-summary {
                 padding: 20px 15px;
                 margin-bottom: 20px;
             }
-            
+
             .coach-summary h2 {
                 font-size: 1.2em;
                 margin-bottom: 15px;
             }
-            
+
             .coach-summary-item {
                 margin: 15px 0;
                 padding: 12px;
             }
-            
+
             .coach-summary-item p {
                 font-size: 1em;
             }
-            
+
             .grade-section {
                 padding: 20px 15px;
                 margin-bottom: 20px;
             }
-            
+
             .grade-letter {
                 font-size: 80px;
                 margin: 10px 0;
             }
-            
+
             .verdict {
                 font-size: 1.1em;
                 margin-top: 15px;
             }
-            
+
             .score {
                 font-size: 1em;
             }
-            
+
             .metrics-grid {
                 grid-template-columns: 1fr;
                 gap: 15px;
                 margin-bottom: 20px;
             }
-            
+
             .metric-card {
                 padding: 15px;
             }
-            
+
             .metric-value {
                 font-size: 1.5em;
             }
-            
+
             .charts {
                 grid-template-columns: 1fr;
                 gap: 20px;
                 margin: 20px 0;
             }
-            
+
             .chart-container {
                 padding: 15px;
             }
-            
+
             .chart-container h3 {
                 font-size: 1em;
                 margin-bottom: 15px;
             }
-            
+
             .chart-container canvas {
                 max-height: 300px;
                 width: 100% !important;
                 height: auto !important;
             }
-            
+
             .pros-cons {
                 grid-template-columns: 1fr;
                 gap: 20px;
                 margin: 20px 0;
             }
-            
+
             .pros, .cons {
                 padding: 15px;
             }
-            
+
             .pros h3, .cons h3 {
                 font-size: 1.1em;
                 margin-bottom: 10px;
             }
-            
+
             .prescription {
                 padding: 20px 15px;
                 margin: 20px 0;
             }
-            
+
             .prescription h3 {
                 font-size: 1.1em;
                 margin-bottom: 10px;
             }
-            
+
             .sub-scores {
                 margin: 20px 0;
             }
-            
+
             .sub-score-label {
                 width: 150px;
                 font-size: 0.9em;
             }
-            
+
             .sub-score-bar {
                 height: 25px;
             }
-            
+
             .sub-score-fill {
                 padding-right: 8px;
                 font-size: 0.85em;
             }
-            
+
             h2 {
                 font-size: 1.3em;
             }
-            
+
             h3 {
                 font-size: 1.1em;
             }
-            
+
             .tab-btn {
                 padding: 10px 20px;
                 font-size: 0.9em;
             }
         }
-        
+
         @media (max-width: 480px) {
             .header h1 {
                 font-size: 1.3em;
             }
-            
+
             .grade-letter {
                 font-size: 60px;
             }
-            
+
             .chart-container canvas {
                 max-height: 250px;
             }
-            
+
             .metric-value {
                 font-size: 1.3em;
             }
-            
+
             .upload-box p {
                 font-size: 1em;
             }
         }
-        
+
         .loading {
             display: none;
             text-align: center;
             padding: 40px;
         }
-        
+
         .loading.show {
             display: block;
         }
-        
+
         .spinner {
             border: 4px solid #f3f3f3;
             border-top: 4px solid #667eea;
@@ -559,12 +559,12 @@
             animation: spin 1s linear infinite;
             margin: 0 auto;
         }
-        
+
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-        
+
         .error {
             display: none;
             background: #ffebee;
@@ -574,11 +574,11 @@
             margin: 20px 0;
             border-left: 4px solid #e74c3c;
         }
-        
+
         .error.show {
             display: block;
         }
-        
+
         .tab-btn {
             padding: 12px 30px;
             border: none;
@@ -591,51 +591,51 @@
             transition: all 0.3s;
             border: 2px solid #667eea;
         }
-        
+
         .tab-btn:hover {
             background: #f0f2ff;
         }
-        
+
         .tab-btn.active {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
         }
-        
+
         .tab-section {
             display: block;
         }
-        
+
         .comparison-results {
             display: none;
             padding: 40px;
         }
-        
+
         .comparison-results.show {
             display: block;
         }
-        
+
         .insight-card {
             padding: 20px;
             margin: 15px 0;
             border-radius: 10px;
             border-left: 4px solid;
         }
-        
+
         .insight-positive {
             background: #e8f5e9;
             border-color: #2ecc71;
         }
-        
+
         .insight-warning {
             background: #fff3e0;
             border-color: #f39c12;
         }
-        
+
         .insight-info {
             background: #e3f2fd;
             border-color: #3498db;
         }
-        
+
         .recommendation-card {
             background: #fff9e6;
             padding: 20px;
@@ -643,24 +643,24 @@
             border-radius: 10px;
             border-left: 4px solid #f39c12;
         }
-        
+
         .strength-weakness {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
             margin: 20px 0;
         }
-        
+
         .strength-card, .weakness-card {
             padding: 20px;
             border-radius: 10px;
         }
-        
+
         .strength-card {
             background: #e8f5e9;
             border-left: 4px solid #2ecc71;
         }
-        
+
         .weakness-card {
             background: #ffebee;
             border-left: 4px solid #e74c3c;
@@ -672,32 +672,41 @@
         <div class="header">
             <h1>AI Workout Coach</h1>
             <p>Connect Strava. Get instant AI training insights.</p>
+            <div style="margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 10px;">
+                <label style="font-size: 0.9em; opacity: 0.9;">Units:</label>
+                <select id="unitSelector" onchange="updateUnitPreference()"
+                        style="padding: 8px 15px; border: 2px solid rgba(255,255,255,0.3); border-radius: 8px; background: rgba(255,255,255,0.2); color: white; font-size: 0.9em; cursor: pointer;">
+                    <option value="metric">Metric (km, min/km)</option>
+                    <option value="imperial">Imperial (mi, min/mi)</option>
+                </select>
+            </div>
         </div>
-        
+
         <!-- Strava Section (main interface) -->
         <div id="stravaSection" class="tab-section">
             <div class="upload-section">
                 <!-- Connect Button - Always visible when not connected -->
                 <div class="upload-box" id="stravaConnectBox">
                     <p style="font-size: 1.2em; margin-bottom: 20px;">🔗 Connect Your Strava Account</p>
-                    <p style="font-size: 0.9em; color: #666; margin-bottom: 20px;">Sync your workouts from Strava for automatic analysis</p>
-                    <button class="upload-btn" id="stravaConnectBtn" onclick="connectStrava()" 
+                    <p id="stravaConnectDescription" style="font-size: 0.9em; color: #666; margin-bottom: 20px;">Sync your workouts from Strava for automatic analysis</p>
+                    <p id="stravaConnectHint" style="display: none; font-size: 0.9em; color: #c0392b; margin-bottom: 20px;"></p>
+                    <button class="upload-btn" id="stravaConnectBtn" onclick="connectStrava()"
                             style="font-size: 1.2em; padding: 18px 50px; font-weight: bold;">
                         🔗 Connect Strava
                     </button>
                 </div>
-                
+
                 <!-- Connected State - Show when connected -->
                 <div class="upload-box" id="stravaImportBox" style="display: none; margin-top: 20px;">
                     <p style="font-size: 1.2em; margin-bottom: 20px;">✅ Connected to Strava</p>
                     <p id="stravaAthleteInfo" style="font-size: 0.9em; color: #666; margin-bottom: 20px;"></p>
-                    
+
                     <!-- Always show a reconnect button option -->
-                    <button class="upload-btn" id="stravaReconnectBtn" onclick="connectStrava()" 
+                    <button class="upload-btn" id="stravaReconnectBtn" onclick="connectStrava()"
                             style="margin-bottom: 15px; background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);">
                         🔄 Reconnect Strava
                     </button>
-                    
+
                     <button class="upload-btn" id="stravaImportBtn" onclick="importLatestActivity()"
                             style="font-size: 1.1em; padding: 15px 40px;">
                         ⬇️ Load Activities
@@ -706,10 +715,6 @@
                         <button class="upload-btn" onclick="showPerformanceChart()"
                                 style="font-size: 1.1em; padding: 15px 40px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); flex: 1; min-width: 200px;">
                             📊 Performance Chart
-                        </button>
-                        <button class="upload-btn" onclick="showRunningInsights()"
-                                style="font-size: 1.1em; padding: 15px 40px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); flex: 1; min-width: 200px;">
-                            🏃 Running Insights
                         </button>
                     </div>
                     <div id="stravaImportStatus" style="margin-top: 15px;"></div>
@@ -720,7 +725,7 @@
                         </p>
                         <!-- Sport Filter Tabs -->
                         <div id="sportFilterTabs" style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
-                            <button class="sport-filter-btn active" data-sport="all" onclick="filterActivitiesBySport('all')" 
+                            <button class="sport-filter-btn active" data-sport="all" onclick="filterActivitiesBySport('all')"
                                     style="padding: 8px 20px; border: 2px solid #667eea; background: #667eea; color: white; border-radius: 8px; cursor: pointer; font-size: 0.9em;">
                                 All
                             </button>
@@ -739,11 +744,11 @@
                         </div>
                         <div id="stravaActivitiesContainer" style="max-height: 400px; overflow-y: auto;"></div>
                         <div style="margin-top: 15px;">
-                            <button class="upload-btn" id="stravaAnalyzeSelectedBtn" onclick="analyzeSelectedStravaActivities()" 
+                            <button class="upload-btn" id="stravaAnalyzeSelectedBtn" onclick="analyzeSelectedStravaActivities()"
                                     style="display: none; width: 100%; max-width: 400px;">
                                 Analyze Selected
                             </button>
-                            <button class="upload-btn" id="stravaCompareSelectedBtn" onclick="compareSelectedStravaActivities()" 
+                            <button class="upload-btn" id="stravaCompareSelectedBtn" onclick="compareSelectedStravaActivities()"
                                     style="display: none; width: 100%; max-width: 400px; margin-top: 10px; background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);">
                                 Compare Selected
                             </button>
@@ -752,7 +757,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- Performance Management Chart Section -->
         <div id="performanceSection" class="tab-section" style="display: none; padding: 40px;">
             <div style="max-width: 1200px; margin: 0 auto;">
@@ -760,12 +765,12 @@
                 <p style="text-align: center; color: #666; margin-bottom: 30px;">
                     Track your training load, fitness, and freshness over time
                 </p>
-                
+
                 <!-- Controls -->
                 <div style="display: flex; gap: 15px; justify-content: center; margin-bottom: 30px; flex-wrap: wrap;">
                     <div>
                         <label style="display: block; margin-bottom: 5px; color: #555; font-weight: bold;">Sport:</label>
-                        <select id="pmcSportFilter" onchange="loadPMCData()" 
+                        <select id="pmcSportFilter" onchange="loadPMCData()"
                                 style="padding: 8px 15px; border: 2px solid #667eea; border-radius: 8px; font-size: 0.9em; cursor: pointer;">
                             <option value="all">All Sports</option>
                             <option value="swim">Swim</option>
@@ -783,12 +788,12 @@
                         </select>
                     </div>
                 </div>
-                
+
                 <!-- Chart Container -->
                 <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px;">
                     <canvas id="pmcChart" style="max-height: 400px;"></canvas>
                 </div>
-                
+
                 <!-- Current Stats Card -->
                 <div id="pmcInsightCard" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 15px; margin-bottom: 20px;">
                     <h3 style="margin-bottom: 15px; font-size: 1.3em;">Current Status</h3>
@@ -799,119 +804,25 @@
                         <!-- Insight will be populated by JavaScript -->
                     </div>
                 </div>
-                
+
                 <!-- Loading indicator -->
                 <div id="pmcLoading" style="text-align: center; padding: 40px; display: none;">
                     <p style="color: #667eea; font-size: 1.1em;">Loading performance data...</p>
                 </div>
-                
+
                 <!-- Error message -->
                 <div id="pmcError" style="display: none; background: #ffebee; color: #c62828; padding: 15px; border-radius: 8px; margin-top: 20px;">
                     <p id="pmcErrorText"></p>
                 </div>
             </div>
         </div>
-        
-        <!-- Running Insights Section -->
-        <div id="runningInsightsSection" class="tab-section" style="display: none; padding: 40px;">
-            <div style="max-width: 1200px; margin: 0 auto;">
-                <h2 style="color: #667eea; margin-bottom: 20px; text-align: center;">🏃 Running Coach Analysis</h2>
-                <p style="text-align: center; color: #666; margin-bottom: 30px;">
-                    Identify your strengths and training gaps
-                </p>
-                
-                <!-- Controls -->
-                <div style="display: flex; gap: 15px; justify-content: center; margin-bottom: 30px; flex-wrap: wrap;">
-                    <div>
-                        <label style="display: block; margin-bottom: 5px; color: #555; font-weight: bold;">Analysis Period:</label>
-                        <select id="runningDaysFilter" onchange="loadRunningInsights()"
-                                style="padding: 8px 15px; border: 2px solid #667eea; border-radius: 8px; font-size: 0.9em; cursor: pointer;">
-                            <option value="30">Last 30 days</option>
-                            <option value="60">Last 60 days</option>
-                            <option value="90" selected>Last 90 days</option>
-                            <option value="180">Last 180 days</option>
-                        </select>
-                    </div>
-                </div>
-                
-                <!-- Loading indicator -->
-                <div id="runningInsightsLoading" style="text-align: center; padding: 40px; display: none;">
-                    <p style="color: #667eea; font-size: 1.1em;">Analyzing your running data...</p>
-                </div>
-                
-                <!-- Error message -->
-                <div id="runningInsightsError" style="display: none; background: #ffebee; color: #c62828; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
-                    <p id="runningInsightsErrorText"></p>
-                </div>
-                
-                <!-- Insights Content -->
-                <div id="runningInsightsContent" style="display: none;">
-                    <!-- Strengths & Gaps Cards -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
-                        <!-- Strengths Card -->
-                        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 25px; border-radius: 15px;">
-                            <h3 style="margin-bottom: 15px; font-size: 1.3em;">✅ Strengths</h3>
-                            <div id="runningStrengths" style="line-height: 1.8;">
-                                <!-- Populated by JavaScript -->
-                            </div>
-                        </div>
-                        
-                        <!-- Gaps Card -->
-                        <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 25px; border-radius: 15px;">
-                            <h3 style="margin-bottom: 15px; font-size: 1.3em;">⚠️ Areas to Improve</h3>
-                            <div id="runningGaps" style="line-height: 1.8;">
-                                <!-- Populated by JavaScript -->
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Charts Grid -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
-                        <!-- Pace Trend Chart -->
-                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-                            <h4 style="color: #667eea; margin-bottom: 15px;">Pace Trend Over Time</h4>
-                            <canvas id="paceTrendChart"></canvas>
-                        </div>
-                        
-                        <!-- Distance Distribution Chart -->
-                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-                            <h4 style="color: #667eea; margin-bottom: 15px;">Distance Distribution</h4>
-                            <canvas id="distanceDistChart"></canvas>
-                        </div>
-                    </div>
-                    
-                    <!-- Volume & Frequency Chart -->
-                    <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px;">
-                        <h4 style="color: #667eea; margin-bottom: 15px;">Weekly Volume & Frequency</h4>
-                        <canvas id="volumeChart"></canvas>
-                    </div>
-                    
-                    <!-- Key Metrics Summary -->
-                    <div style="background: #f8f9ff; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
-                        <h3 style="color: #667eea; margin-bottom: 20px;">📊 Key Metrics</h3>
-                        <div id="runningMetrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px;">
-                            <!-- Populated by JavaScript -->
-                        </div>
-                    </div>
-                    
-                    <!-- Recommendations -->
-                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 15px;">
-                        <h3 style="margin-bottom: 15px; font-size: 1.3em;">💡 Training Recommendations</h3>
-                        <div id="runningRecommendations" style="line-height: 1.8;">
-                            <!-- Populated by JavaScript -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
         <div class="loading" id="loading">
             <div class="spinner"></div>
             <p style="margin-top: 20px; color: #667eea; font-size: 1.1em;">Analyzing your workout...</p>
         </div>
-        
+
         <div class="error" id="error"></div>
-        
+
         <!-- Single Workout Results -->
         <div class="results" id="results">
             <!-- Coach Summary Section -->
@@ -930,14 +841,14 @@
                     <p id="coachAction"></p>
                 </div>
             </div>
-            
+
             <!-- Grade Section -->
             <div class="grade-section">
                 <div class="grade-letter" id="gradeLetter"></div>
                 <div class="verdict" id="verdict"></div>
                 <div class="score" id="score"></div>
             </div>
-            
+
             <!-- Metrics Grid -->
             <div class="metrics-grid">
                 <div class="metric-card">
@@ -965,13 +876,13 @@
                     <div class="metric-value" id="variability"></div>
                 </div>
             </div>
-            
+
             <!-- Sub-Scores -->
             <div class="sub-scores">
                 <h2 style="margin-bottom: 20px; color: #667eea;">Sub-Scores Breakdown</h2>
                 <div id="subScores"></div>
             </div>
-            
+
             <!-- Charts -->
             <div class="charts" style="grid-template-columns: 1fr 1fr;">
                 <div class="chart-container">
@@ -1080,17 +991,17 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- Comparison Results -->
         <div class="comparison-results" id="comparisonResults">
             <h2 style="text-align: center; color: #667eea; margin-bottom: 30px;">📊 Workout Comparison Analysis</h2>
-            
+
             <!-- Coach Summary (high-level one-liner) -->
             <div id="comparisonCoachSummary" style="display: none;"></div>
-            
+
             <!-- Summary -->
             <div class="grade-section" id="comparisonSummary"></div>
-            
+
             <!-- Time Series Charts -->
             <div class="charts" style="grid-template-columns: 1fr 1fr;">
                 <div class="chart-container">
@@ -1110,13 +1021,13 @@
                     <canvas id="subScoresChart"></canvas>
                 </div>
             </div>
-            
+
             <!-- Coach Insights -->
             <div style="margin: 30px 0;">
                 <h2 style="color: #667eea; margin-bottom: 20px;">🧠 Coach Insights</h2>
                 <div id="insights"></div>
             </div>
-            
+
             <!-- Strengths & Weaknesses -->
             <div class="strength-weakness">
                 <div>
@@ -1128,7 +1039,7 @@
                     <div id="weaknesses"></div>
                 </div>
             </div>
-            
+
             <!-- Training Recommendations -->
             <div style="margin: 30px 0;">
                 <h2 style="color: #667eea; margin-bottom: 20px;">📋 Training Recommendations</h2>
@@ -1136,14 +1047,14 @@
             </div>
         </div>
     </div>
-    
+
     <script>
         let speedChart = null;
         let efficiencyChart = null;
         let strokeChart = null;
         let comparisonCharts = {};
         let selectedFile = null;
-        
+
         // Feature flags
         let stravaEnabled = {{ 'true' if strava_enabled else 'false' }};
         let currentAthleteId = null; // Store athlete_id for API calls
@@ -1151,7 +1062,9 @@
         let currentSportFilter = 'all'; // Current sport filter
         let pmcChart = null; // PMC chart instance
         let runningCharts = {}; // Running insight charts
-        
+        let currentUnit = localStorage.getItem('unitPreference') || 'metric'; // Unit preference: 'metric' or 'imperial'
+        let currentSportType = null; // Current sport type for analysis (Swim, Run, Ride, etc.)
+
         // Immediately show/hide Strava tab based on server-side value (runs before DOMContentLoaded)
         document.addEventListener('DOMContentLoaded', function() {
             const stravaTab = document.getElementById('tabStrava');
@@ -1160,7 +1073,7 @@
                 console.log('Initial Strava tab visibility (server-side):', stravaEnabled, 'display:', stravaTab.style.display);
             }
         }, { once: true });
-        
+
         // Error handler - defined early for inline handlers
         function showError(message) {
             const errorDiv = document.getElementById('error');
@@ -1170,7 +1083,7 @@
             }
             console.error('Error displayed:', message);
         }
-        
+
         // File selection handler - defined early for inline onchange
         function handleFileSelect(event) {
             const file = event.target.files[0];
@@ -1198,7 +1111,7 @@
                 showError('No file selected');
             }
         }
-        
+
         // Load config from API on page load
         async function loadConfig() {
             try {
@@ -1210,23 +1123,57 @@
                 console.error('Failed to load config:', error);
             }
         }
-        
+
         // Update UI based on Strava enabled status
         function updateUIForStrava() {
             const stravaTab = document.getElementById('tabStrava');
             const stravaSection = document.getElementById('stravaSection');
-            
+            const connectBox = document.getElementById('stravaConnectBox');
+            const importBox = document.getElementById('stravaImportBox');
+            const connectBtn = document.getElementById('stravaConnectBtn');
+            const connectDescription = document.getElementById('stravaConnectDescription');
+            const connectHint = document.getElementById('stravaConnectHint');
+
             if (stravaTab) {
                 stravaTab.style.display = stravaEnabled ? 'inline-block' : 'none';
                 console.log('Strava tab visibility updated:', stravaEnabled, 'display:', stravaTab.style.display);
-            } else {
-                console.warn('Strava tab button not found in DOM');
             }
             if (stravaSection) {
-                stravaSection.style.display = stravaEnabled ? 'block' : 'none';
+                stravaSection.style.display = 'block';
+            }
+
+            if (!stravaEnabled) {
+                if (connectBox) connectBox.style.display = 'block';
+                if (importBox) importBox.style.display = 'none';
+                if (connectBtn) {
+                    connectBtn.disabled = false;
+                    connectBtn.textContent = '🔗 Connect Strava';
+                    connectBtn.style.opacity = '1';
+                    connectBtn.style.cursor = 'pointer';
+                }
+                if (connectDescription) {
+                    connectDescription.textContent = 'The Strava workflow is available after backend configuration.';
+                }
+                if (connectHint) {
+                    connectHint.textContent = 'Set STRAVA_ENABLED=true and provide STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, and STRAVA_REDIRECT_URI.';
+                    connectHint.style.display = 'block';
+                }
+                return;
+            }
+
+            if (connectBtn) {
+                connectBtn.disabled = false;
+                connectBtn.style.opacity = '1';
+                connectBtn.style.cursor = 'pointer';
+            }
+            if (connectDescription) {
+                connectDescription.textContent = 'Sync your workouts from Strava for automatic analysis';
+            }
+            if (connectHint) {
+                connectHint.style.display = 'none';
             }
         }
-        
+
         // Tab switching (simplified - only Strava section now)
         function switchTab(tab) {
             // All results are shown in the same view, no tab switching needed
@@ -1236,7 +1183,7 @@
                 }
             }
         }
-        
+
         // Handle multiple file selection for comparison
         function handleCompareFilesSelect(event) {
             const files = Array.from(event.target.files);
@@ -1248,48 +1195,48 @@
                 showError('Maximum 20 files allowed');
                 return;
             }
-            
+
             // Show file list
             const fileListDiv = document.getElementById('fileList');
             fileListDiv.innerHTML = '<strong>Selected files:</strong><ul style="margin-top: 10px;">' +
                 files.map(f => `<li>${f.name}</li>`).join('') + '</ul>';
-            
+
             // Upload and analyze
             handleCompareFiles(files);
         }
-        
+
         async function handleCompareFiles(files) {
             const formData = new FormData();
             files.forEach(file => {
                 formData.append('files', file);
             });
-            
+
             // Show loading
             document.getElementById('loading').classList.add('show');
             document.getElementById('comparisonResults').classList.remove('show');
             document.getElementById('error').classList.remove('show');
-            
+
             try {
                 const response = await fetch('/api/compare', {
                     method: 'POST',
                     body: formData
                 });
-                
+
                 if (!response.ok) {
                     const error = await response.json();
                     throw new Error(error.detail || 'Comparison failed');
                 }
-                
+
                 const data = await response.json();
                 displayComparisonResults(data);
-                
+
             } catch (error) {
                 showError(error.message);
             } finally {
                 document.getElementById('loading').classList.remove('show');
             }
         }
-        
+
         function displayComparisonResults(data) {
             // Coach Summary (high-level one-liner)
             const coachSummary = data.coach_summary || {};
@@ -1314,7 +1261,7 @@
                 `;
                 coachSummaryDiv.style.display = 'block';
             }
-            
+
             // Summary
             const summary = data.summary || {};
             const summaryDiv = document.getElementById('comparisonSummary');
@@ -1326,28 +1273,28 @@
                 <p><strong>Most Common Grade:</strong> ${summary.most_common_grade || 'N/A'}</p>
                 <p><strong>Overall Trend:</strong> ${summary.overall_trend || 'stable'}</p>
             `;
-            
+
             // Time series charts
             const timeSeries = data.time_series || {};
             createComparisonCharts(timeSeries);
-            
+
             // Insights
             displayInsights(data.insights || []);
-            
+
             // Strengths & Weaknesses
             displayStrengthsWeaknesses(data.strengths_weaknesses || {});
-            
+
             // Recommendations
             displayRecommendations(data.recommendations || []);
-            
+
             // Show results
             document.getElementById('comparisonResults').classList.add('show');
         }
-        
+
         function createComparisonCharts(timeSeries) {
             const dates = timeSeries.dates || [];
             const labels = dates.map((d, i) => `Workout ${i + 1}`);
-            
+
             // Score Trend
             const scoreCtx = document.getElementById('scoreTrendChart').getContext('2d');
             if (comparisonCharts.scoreTrend) comparisonCharts.scoreTrend.destroy();
@@ -1371,7 +1318,7 @@
                     }
                 }
             });
-            
+
             // Distance Trend
             const distCtx = document.getElementById('distanceTrendChart').getContext('2d');
             if (comparisonCharts.distanceTrend) comparisonCharts.distanceTrend.destroy();
@@ -1387,7 +1334,7 @@
                 },
                 options: { responsive: true }
             });
-            
+
             // Speed Trend
             const speedCtx = document.getElementById('speedTrendChart').getContext('2d');
             if (comparisonCharts.speedTrend) comparisonCharts.speedTrend.destroy();
@@ -1406,7 +1353,7 @@
                 },
                 options: { responsive: true }
             });
-            
+
             // Sub-Scores
             const subCtx = document.getElementById('subScoresChart').getContext('2d');
             if (comparisonCharts.subScores) comparisonCharts.subScores.destroy();
@@ -1446,11 +1393,11 @@
                 }
             });
         }
-        
+
         function displayInsights(insights) {
             const insightsDiv = document.getElementById('insights');
             insightsDiv.innerHTML = '';
-            
+
             insights.forEach(insight => {
                 const card = document.createElement('div');
                 card.className = `insight-card insight-${insight.type}`;
@@ -1462,11 +1409,11 @@
                 insightsDiv.appendChild(card);
             });
         }
-        
+
         function displayStrengthsWeaknesses(sw) {
             const strengthsDiv = document.getElementById('strengths');
             const weaknessesDiv = document.getElementById('weaknesses');
-            
+
             strengthsDiv.innerHTML = '';
             (sw.strengths || []).forEach(item => {
                 const card = document.createElement('div');
@@ -1478,7 +1425,7 @@
                 `;
                 strengthsDiv.appendChild(card);
             });
-            
+
             weaknessesDiv.innerHTML = '';
             (sw.weaknesses || []).forEach(item => {
                 const card = document.createElement('div');
@@ -1491,18 +1438,18 @@
                 weaknessesDiv.appendChild(card);
             });
         }
-        
+
         function displayRecommendations(recommendations) {
             const recDiv = document.getElementById('recommendations');
             recDiv.innerHTML = '';
-            
+
             recommendations.forEach(rec => {
                 const card = document.createElement('div');
                 card.className = 'recommendation-card';
                 card.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
                         <h4>${rec.focus}</h4>
-                        <span style="background: ${rec.priority === 'High' ? '#e74c3c' : rec.priority === 'Medium' ? '#f39c12' : '#3498db'}; 
+                        <span style="background: ${rec.priority === 'High' ? '#e74c3c' : rec.priority === 'Medium' ? '#f39c12' : '#3498db'};
                                     color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.8em;">
                             ${rec.priority} Priority
                         </span>
@@ -1514,23 +1461,23 @@
                 recDiv.appendChild(card);
             });
         }
-        
+
         // Drag and drop code removed - Strava-only interface now
         // These elements (uploadBox, compareUploadBox) no longer exist
-        
+
         function analyzeSelectedFile() {
             if (!selectedFile) {
                 showError('Please select a file first');
                 return;
             }
-            
+
             // Disable button during analysis
             const analyzeBtn = document.getElementById('analyzeBtn');
             if (analyzeBtn) {
                 analyzeBtn.disabled = true;
                 analyzeBtn.textContent = '⏳ Analyzing...';
             }
-            
+
             handleFile(selectedFile);
         }
 
@@ -1578,7 +1525,7 @@
 
                 console.log('Analysis data received:', data);
                 displayResults(data);
-                
+
                 // Re-enable button after successful analysis
                 const analyzeBtn = document.getElementById('analyzeBtn');
                 if (analyzeBtn && selectedFile) {
@@ -1603,7 +1550,7 @@
                 document.getElementById('loading').classList.remove('show');
             }
         }
-        
+
         function displayResults(data) {
             // Coach Summary
             const coachSummary = data.coach_summary || {};
@@ -1613,35 +1560,39 @@
                 document.getElementById('coachAction').textContent = coachSummary.action || 'Continue building consistency.';
                 document.getElementById('coachSummary').style.display = 'block';
             }
-            
+
             // Grade
             const gradeLetter = document.getElementById('gradeLetter');
             gradeLetter.textContent = data.grade;
             gradeLetter.className = `grade-letter grade-${data.grade.toLowerCase()}`;
-            
+
             document.getElementById('verdict').textContent = data.verdict || 'No verdict available';
             document.getElementById('score').textContent = `Total Score: ${data.total_score || 0}/100`;
-            
+
             // Metrics
             const metrics = data.metrics || {};
-            document.getElementById('distance').textContent = `${(metrics.distance_m || 0).toFixed(0)}m`;
+            // Extract sport type from workout_type or data
+            const sportType = data.workout_type || data.sport_type || 'Swim';
+            currentSportType = sportType; // Store for unit conversions
+
+            document.getElementById('distance').textContent = formatDistance(metrics.distance_m || 0, sportType);
             document.getElementById('time').textContent = formatTime(metrics.total_time_sec || 0);
-            document.getElementById('pace').textContent = formatSpeed(metrics.avg_speed_ms || 0);
+            document.getElementById('pace').textContent = formatSpeed(metrics.avg_speed_ms || 0, sportType);
             document.getElementById('strokeRate').textContent = `${(metrics.avg_stroke_rate || 0).toFixed(0)} spm`;
-            document.getElementById('workoutType').textContent = data.workout_type || 'Unknown';
+            document.getElementById('workoutType').textContent = sportType;
             document.getElementById('variability').textContent = `${(metrics.speed_cv || 0).toFixed(1)}%`;
-            
+
             // Sub-scores
             const subScoresDiv = document.getElementById('subScores');
             subScoresDiv.innerHTML = '';
-            
+
             const subScoreNames = {
                 'distance_endurance': 'Distance Endurance',
                 'pace_consistency': 'Pace Consistency',
                 'stroke_stability': 'Stroke Stability',
                 'speed_gears': 'Speed Gears'
             };
-            
+
             const subScores = data.sub_scores || {};
             for (const [key, value] of Object.entries(subScores)) {
                 const item = document.createElement('div');
@@ -1654,7 +1605,7 @@
                 `;
                 subScoresDiv.appendChild(item);
             }
-            
+
             // Pros and Cons
             const prosUl = document.getElementById('pros');
             prosUl.innerHTML = '';
@@ -1663,7 +1614,7 @@
                 li.textContent = pro;
                 prosUl.appendChild(li);
             });
-            
+
             const consUl = document.getElementById('cons');
             consUl.innerHTML = '';
             (data.cons || []).forEach(con => {
@@ -1671,7 +1622,7 @@
                 li.textContent = con;
                 consUl.appendChild(li);
             });
-            
+
             // Prescription
             const prescription = data.prescription || {};
             document.getElementById('mainSet').textContent = prescription.main_set || 'No prescription available';
@@ -1918,20 +1869,20 @@
                         }
                     }
                 });
-                
+
                 // Speed vs Efficiency Cloud Plot
                 const efficiencyCtx = document.getElementById('efficiencyChart').getContext('2d');
                 if (efficiencyChart) efficiencyChart.destroy();
-                
+
                 const speedForEff = data.metrics.speed_for_efficiency || [];
                 const efficiencyData = data.metrics.efficiency_data || [];
-                
+
                 if (speedForEff.length > 0 && efficiencyData.length > 0) {
                     // Create color gradient based on efficiency (higher = better)
                     const maxEff = Math.max(...efficiencyData);
                     const minEff = Math.min(...efficiencyData);
                     const effRange = maxEff - minEff || 1;
-                    
+
                     const pointColors = efficiencyData.map(eff => {
                         const normalized = (eff - minEff) / effRange;
                         // Green (high efficiency) to Red (low efficiency)
@@ -1940,7 +1891,7 @@
                         const b = Math.floor(100);
                         return `rgba(${r}, ${g}, ${b}, 0.6)`;
                     });
-                    
+
                     efficiencyChart = new Chart(efficiencyCtx, {
                         type: 'scatter',
                         data: {
@@ -2047,7 +1998,7 @@
                 throw err;
             }
         }
-        
+
         function formatTime(seconds) {
             const hours = Math.floor(seconds / 3600);
             const minutes = Math.floor((seconds % 3600) / 60);
@@ -2057,17 +2008,95 @@
             }
             return `${minutes}:${secs.toString().padStart(2, '0')}`;
         }
-        
-        function formatSpeed(speedMs) {
+
+        function formatSpeed(speedMs, sportType = null) {
             if (speedMs <= 0) return 'N/A';
-            const paceSecPer100m = 100.0 / speedMs;
-            const minutes = Math.floor(paceSecPer100m / 60);
-            const seconds = Math.floor(paceSecPer100m % 60);
-            return `${minutes}:${seconds.toString().padStart(2, '0')}/100m`;
+
+            // Use current sport type if not provided
+            const sport = sportType || currentSportType || 'Swim';
+            const isRunning = sport.toLowerCase().includes('run');
+            const isSwimming = sport.toLowerCase().includes('swim');
+
+            if (isRunning && currentUnit === 'imperial') {
+                // Running in imperial: min/mi
+                const speedMph = speedMs * 2.23694; // m/s to mph
+                const paceMinPerMi = 1.0 / (speedMph / 60.0); // minutes per mile
+                const minutes = Math.floor(paceMinPerMi);
+                const seconds = Math.floor((paceMinPerMi - minutes) * 60);
+                return `${minutes}:${seconds.toString().padStart(2, '0')}/mi`;
+            } else if (isRunning && currentUnit === 'metric') {
+                // Running in metric: min/km
+                const paceSecPerKm = 1000.0 / speedMs;
+                const minutes = Math.floor(paceSecPerKm / 60);
+                const seconds = Math.floor(paceSecPerKm % 60);
+                return `${minutes}:${seconds.toString().padStart(2, '0')}/km`;
+            } else if (isSwimming && currentUnit === 'imperial') {
+                // Swimming in imperial: min/100yd
+                const paceSecPer100yd = (100.0 * 1.09361) / speedMs; // 100 yards
+                const minutes = Math.floor(paceSecPer100yd / 60);
+                const seconds = Math.floor(paceSecPer100yd % 60);
+                return `${minutes}:${seconds.toString().padStart(2, '0')}/100yd`;
+            } else {
+                // Swimming in metric: min/100m (default)
+                const paceSecPer100m = 100.0 / speedMs;
+                const minutes = Math.floor(paceSecPer100m / 60);
+                const seconds = Math.floor(paceSecPer100m % 60);
+                return `${minutes}:${seconds.toString().padStart(2, '0')}/100m`;
+            }
         }
-        
+
+        function formatDistance(distanceM, sportType = null) {
+            if (distanceM <= 0) return '0';
+
+            const sport = sportType || currentSportType || 'Swim';
+            const isSwimming = sport.toLowerCase().includes('swim');
+
+            if (currentUnit === 'imperial') {
+                if (isSwimming) {
+                    // Swimming: yards
+                    const yards = distanceM * 1.09361;
+                    if (yards >= 1760) {
+                        const miles = yards / 1760;
+                        return `${miles.toFixed(2)} mi`;
+                    }
+                    return `${yards.toFixed(0)} yd`;
+                } else {
+                    // Running/Cycling: miles
+                    const miles = distanceM / 1609.34;
+                    return `${miles.toFixed(2)} mi`;
+                }
+            } else {
+                // Metric
+                if (distanceM >= 1000) {
+                    return `${(distanceM / 1000).toFixed(2)} km`;
+                }
+                return `${distanceM.toFixed(0)} m`;
+            }
+        }
+
+        function updateUnitPreference() {
+            const selector = document.getElementById('unitSelector');
+            if (selector) {
+                currentUnit = selector.value;
+                localStorage.setItem('unitPreference', currentUnit);
+                // Refresh results if displayed
+                if (document.getElementById('results').classList.contains('show')) {
+                    // Re-display results with new units
+                    // This will be handled by re-analyzing or we can store the last data
+                    console.log('Unit preference updated to:', currentUnit);
+                }
+            }
+        }
+
+        function initializeUnitSelector() {
+            const selector = document.getElementById('unitSelector');
+            if (selector) {
+                selector.value = currentUnit;
+            }
+        }
+
         // showError is already defined at the top of the script
-        
+
         // Load config from API on page load (stravaEnabled already declared above)
         async function loadConfig() {
             try {
@@ -2079,33 +2108,33 @@
                 console.error('Failed to load config:', error);
             }
         }
-        
+
         // Strava connection - redirect to OAuth
         function connectStrava() {
             if (!stravaEnabled) {
-                showError('Strava integration is not enabled');
+                showError('Strava integration is not enabled. Set STRAVA_ENABLED=true and configure STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, and STRAVA_REDIRECT_URI.');
                 return;
             }
             window.location.href = '/strava/login';
         }
-        
+
         // Import latest activities from Strava
         async function importLatestActivity() {
             if (!stravaEnabled) {
                 showError('Strava integration is not enabled');
                 return;
             }
-            
+
             const importBtn = document.getElementById('stravaImportBtn');
             const statusDiv = document.getElementById('stravaImportStatus');
             const activitiesList = document.getElementById('stravaActivitiesList');
             const activitiesContainer = document.getElementById('stravaActivitiesContainer');
-            
+
             importBtn.disabled = true;
             importBtn.textContent = 'Loading...';
             statusDiv.innerHTML = '<p style="color: #667eea;">Fetching activities from Strava...</p>';
             if (activitiesList) activitiesList.style.display = 'none';
-            
+
             try {
                 // First, get athlete_id from status
                 let athleteId = null;
@@ -2113,7 +2142,7 @@
                     const statusResponse = await fetch('/strava/status');
                     const status = await statusResponse.json();
                     console.log('Strava status response:', status);
-                    
+
                     if (status.connected && status.athlete_id) {
                         athleteId = status.athlete_id;
                         currentAthleteId = athleteId; // Store globally
@@ -2129,17 +2158,17 @@
                 } catch (e) {
                     console.error('Failed to get athlete_id from status:', e);
                 }
-                
+
                 if (!athleteId) {
                     throw new Error('Could not determine athlete_id. Please reconnect to Strava.');
                 }
-                
+
                 console.log('Calling /strava/import-latest with athlete_id:', athleteId);
                 const response = await fetch(`/strava/import-latest?athlete_id=${athleteId}&limit=30`);
                 if (!response.ok) {
                     const error = await response.json();
                     const errorMessage = error.detail || 'Failed to import activities';
-                    
+
                     // If 401 (Unauthorized), show reconnect button
                     if (response.status === 401) {
                         const reconnectBtn = document.getElementById('stravaReconnectBtn');
@@ -2148,12 +2177,12 @@
                         }
                         throw new Error('Strava access token expired or invalid. Please click "Reconnect Strava" to refresh your connection.');
                     }
-                    
+
                     throw new Error(errorMessage);
                 }
-                
+
                 const data = await response.json();
-                
+
                 if (data.activities && data.activities.length > 0) {
                     // Store all activities globally for filtering
                     allStravaActivities = data.activities.map(activity => {
@@ -2165,21 +2194,21 @@
                             type: activity.type || sportType
                         };
                     });
-                    
+
                     // Display activities based on current filter
                     displayFilteredActivities();
-                    
+
                     const totalCount = allStravaActivities.length;
                     statusDiv.innerHTML = `
                         <p style="color: #2ecc71; font-weight: bold;">✓ Found ${totalCount} activities</p>
                     `;
-                    
+
                     if (activitiesList) activitiesList.style.display = 'block';
                 } else {
                     statusDiv.innerHTML = '<p style="color: #f39c12;">No activities found</p>';
                     statusDiv.innerHTML = '<p style="color: #f39c12;">No activities found</p>';
                 }
-                
+
             } catch (error) {
                 const isTokenError = error.message.includes('token') || error.message.includes('expired') || error.message.includes('invalid');
                 statusDiv.innerHTML = `
@@ -2187,7 +2216,7 @@
                     ${isTokenError ? '<p style="font-size: 0.9em; color: #666; margin-top: 10px;">Click "Reconnect Strava" below to refresh your connection.</p>' : ''}
                 `;
                 showError(error.message);
-                
+
                 // Show reconnect button for token errors (make it prominent)
                 if (isTokenError) {
                     const reconnectBtn = document.getElementById('stravaReconnectBtn');
@@ -2206,11 +2235,11 @@
                 importBtn.textContent = 'Load Activities';
             }
         }
-        
+
         // Filter activities by sport type
         function filterActivitiesBySport(sport) {
             currentSportFilter = sport;
-            
+
             // Update button styles
             const filterButtons = document.querySelectorAll('.sport-filter-btn');
             filterButtons.forEach(btn => {
@@ -2225,25 +2254,25 @@
                     btn.classList.remove('active');
                 }
             });
-            
+
             // Re-display filtered activities
             displayFilteredActivities();
         }
-        
+
         // Display activities filtered by current sport filter
         function displayFilteredActivities() {
             const activitiesContainer = document.getElementById('stravaActivitiesContainer');
             if (!activitiesContainer) return;
-            
+
             // Filter activities based on current filter
             let filteredActivities = [];
-            
+
             if (currentSportFilter === 'all') {
                 filteredActivities = allStravaActivities;
             } else if (currentSportFilter === 'swim') {
                 filteredActivities = allStravaActivities.filter(activity => {
                     const sportType = (activity.sport_type || activity.type || '').toLowerCase();
-                    return sportType === 'swim' || sportType === 'openwaterswim' || 
+                    return sportType === 'swim' || sportType === 'openwaterswim' ||
                            sportType.includes('swim');
                 });
             } else if (currentSportFilter === 'run') {
@@ -2254,15 +2283,15 @@
             } else if (currentSportFilter === 'bike') {
                 filteredActivities = allStravaActivities.filter(activity => {
                     const sportType = (activity.sport_type || activity.type || '').toLowerCase();
-                    return sportType === 'ride' || sportType === 'bike' || 
+                    return sportType === 'ride' || sportType === 'bike' ||
                            sportType.includes('ride') || sportType.includes('bike') ||
                            sportType.includes('cycle');
                 });
             }
-            
+
             // Clear container
             activitiesContainer.innerHTML = '';
-            
+
             if (filteredActivities.length === 0) {
                 activitiesContainer.innerHTML = `
                     <p style="text-align: center; color: #999; padding: 20px;">
@@ -2271,26 +2300,26 @@
                 `;
                 return;
             }
-            
+
             // Display filtered activities
             filteredActivities.forEach(activity => {
                 const activityDiv = document.createElement('div');
                 activityDiv.style.cssText = 'padding: 15px; margin: 10px 0; background: #f8f9ff; border-radius: 8px; border-left: 4px solid #667eea; cursor: pointer;';
                 activityDiv.onmouseover = function() { this.style.background = '#e8f0ff'; };
                 activityDiv.onmouseout = function() { this.style.background = '#f8f9ff'; };
-                
+
                 const distanceKm = activity.distance ? (activity.distance / 1000).toFixed(2) : '0.00';
                 const duration = activity.moving_time || activity.elapsed_time || 0;
                 const durationMin = Math.floor(duration / 60);
                 const date = activity.start_date ? new Date(activity.start_date).toLocaleDateString() : 'Unknown date';
                 const safeName = (activity.name || 'Workout').replace(/'/g, "\\'");
                 const sportType = activity.sport_type || activity.type || 'Unknown';
-                
+
                 activityDiv.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <input type="checkbox" class="strava-activity-checkbox" 
-                                   data-activity-id="${activity.id}" 
+                            <input type="checkbox" class="strava-activity-checkbox"
+                                   data-activity-id="${activity.id}"
                                    onchange="updateStravaActionButtons()"
                                    style="width: 20px; height: 20px; cursor: pointer;">
                             <div>
@@ -2300,7 +2329,7 @@
                                 </p>
                             </div>
                         </div>
-                        <button class="upload-btn" style="padding: 8px 20px; font-size: 0.9em;" 
+                        <button class="upload-btn" style="padding: 8px 20px; font-size: 0.9em;"
                                 onclick="analyzeStravaActivity(${activity.id}, '${safeName}')">
                             Analyze
                         </button>
@@ -2308,18 +2337,18 @@
                 `;
                 activitiesContainer.appendChild(activityDiv);
             });
-            
+
             // Update action buttons
             updateStravaActionButtons();
         }
-        
+
         // Update action buttons based on selected activities
         function updateStravaActionButtons() {
             const checkboxes = document.querySelectorAll('.strava-activity-checkbox:checked');
             const selectedCount = checkboxes.length;
             const analyzeBtn = document.getElementById('stravaAnalyzeSelectedBtn');
             const compareBtn = document.getElementById('stravaCompareSelectedBtn');
-            
+
             if (selectedCount === 0) {
                 if (analyzeBtn) analyzeBtn.style.display = 'none';
                 if (compareBtn) compareBtn.style.display = 'none';
@@ -2341,14 +2370,14 @@
                 }
             }
         }
-        
+
         // Analyze a single Strava activity
         async function analyzeStravaActivity(activityId, activityName) {
             if (!stravaEnabled) {
                 showError('Strava integration is not enabled');
                 return;
             }
-            
+
             // Get athlete_id if not already stored
             if (!currentAthleteId) {
                 try {
@@ -2363,30 +2392,36 @@
                     console.error('Failed to get athlete_id:', e);
                 }
             }
-            
+
             if (!currentAthleteId) {
                 showError('Could not determine athlete_id. Please reconnect to Strava.');
                 return;
             }
-            
+
+            // Get sport type from activity list if available
+            const activity = allStravaActivities.find(a => a.id === activityId);
+            if (activity) {
+                currentSportType = activity.sport_type || activity.type || 'Swim';
+            }
+
             // Show loading
             document.getElementById('loading').classList.add('show');
             document.getElementById('results').classList.remove('show');
             document.getElementById('error').classList.remove('show');
-            
+
             try {
                 if (!activityId || isNaN(activityId)) {
                     throw new Error('Invalid activity ID');
                 }
-                
+
                 // Try with athlete_id if available, otherwise use old endpoint (backward compatible)
-                const url = currentAthleteId 
+                const url = currentAthleteId
                     ? `/strava/analyze-activity/${activityId}?athlete_id=${currentAthleteId}`
                     : `/strava/analyze-activity/${activityId}`;
                 const response = await fetch(url, {
                     method: 'POST'
                 });
-                
+
                 if (!response.ok) {
                     let errorDetail = 'Failed to analyze activity';
                     try {
@@ -2397,19 +2432,19 @@
                     }
                     throw new Error(errorDetail);
                 }
-                
+
                 const data = await response.json();
-                
+
                 if (!data || Object.keys(data).length === 0) {
                     throw new Error('No data returned from server');
                 }
-                
+
                 console.log('Analysis data received:', data);
-                
+
                 // Display results using existing function
                 displayResults(data);
                 document.getElementById('results').classList.add('show');
-                
+
             } catch (error) {
                 console.error('Error analyzing Strava activity:', error);
                 showError(error.message || 'Failed to analyze Strava activity. Please check the console for details.');
@@ -2417,7 +2452,7 @@
                 document.getElementById('loading').classList.remove('show');
             }
         }
-        
+
         // Analyze selected activities (single analysis for first selected)
         async function analyzeSelectedStravaActivities() {
             const checkboxes = document.querySelectorAll('.strava-activity-checkbox:checked');
@@ -2425,7 +2460,7 @@
                 showError('Please select at least one activity');
                 return;
             }
-            
+
             const activityId = parseInt(checkboxes[0].dataset.activityId);
             if (isNaN(activityId)) {
                 showError('Invalid activity ID. Please try again.');
@@ -2434,14 +2469,14 @@
             const activityName = checkboxes[0].closest('div').querySelector('strong')?.textContent || 'Activity';
             await analyzeStravaActivity(activityId, activityName);
         }
-        
+
         // Compare multiple selected Strava activities
         async function compareSelectedStravaActivities() {
             if (!stravaEnabled) {
                 showError('Strava integration is not enabled');
                 return;
             }
-            
+
             // Get athlete_id if not already stored
             if (!currentAthleteId) {
                 try {
@@ -2456,35 +2491,35 @@
                     console.error('Failed to get athlete_id:', e);
                 }
             }
-            
+
             if (!currentAthleteId) {
                 showError('Could not determine athlete_id. Please reconnect to Strava.');
                 return;
             }
-            
+
             const checkboxes = document.querySelectorAll('.strava-activity-checkbox:checked');
             const selectedIds = Array.from(checkboxes)
                 .map(cb => parseInt(cb.dataset.activityId))
                 .filter(id => !isNaN(id));
-            
+
             if (selectedIds.length < 2) {
                 showError('Please select at least 2 activities to compare');
                 return;
             }
-            
+
             if (selectedIds.length > 20) {
                 showError('Maximum 20 activities allowed for comparison');
                 return;
             }
-            
+
             // Show loading
             document.getElementById('loading').classList.add('show');
             document.getElementById('comparisonResults').classList.remove('show');
             document.getElementById('error').classList.remove('show');
-            
+
             try {
                 // Try with athlete_id if available, otherwise use old endpoint (backward compatible)
-                const url = currentAthleteId 
+                const url = currentAthleteId
                     ? `/strava/analyze-activities?athlete_id=${currentAthleteId}`
                     : `/strava/analyze-activities`;
                 const response = await fetch(url, {
@@ -2494,7 +2529,7 @@
                     },
                     body: JSON.stringify(selectedIds)
                 });
-                
+
                 if (!response.ok) {
                     let errorDetail = 'Failed to analyze activities';
                     try {
@@ -2505,19 +2540,19 @@
                     }
                     throw new Error(errorDetail);
                 }
-                
+
                 const data = await response.json();
-                
+
                 if (!data || Object.keys(data).length === 0) {
                     throw new Error('No data returned from server');
                 }
-                
+
                 console.log('Comparison data received:', data);
-                
+
                 // Display comparison results using existing function
                 displayComparisonResults(data);
                 document.getElementById('comparisonResults').classList.add('show');
-                
+
             } catch (error) {
                 console.error('Error comparing Strava activities:', error);
                 showError(error.message || 'Failed to compare Strava activities. Please check the console for details.');
@@ -2525,15 +2560,15 @@
                 document.getElementById('loading').classList.remove('show');
             }
         }
-        
+
         // Check Strava connection status
         async function checkStravaStatus() {
             if (!stravaEnabled) return;
-            
+
             try {
                 const response = await fetch('/strava/status');
                 const status = await response.json();
-                
+
                 if (status.connected) {
                     // Show import box, hide connect box
                     const connectBox = document.getElementById('stravaConnectBox');
@@ -2542,7 +2577,7 @@
                     if (connectBox) connectBox.style.display = 'none';
                     if (importBox) importBox.style.display = 'block';
                     if (reconnectBtn) reconnectBtn.style.display = 'inline-block'; // Always show reconnect option
-                    
+
                     // Show athlete info - fetch from debug endpoint for real name
                     const athleteInfo = document.getElementById('stravaAthleteInfo');
                     if (athleteInfo && status.athlete_id) {
@@ -2607,14 +2642,17 @@
                 console.error('Failed to check Strava status:', error);
             }
         }
-        
+
         // Load config on page load
         window.addEventListener('DOMContentLoaded', function() {
             console.log('DOMContentLoaded - Initial stravaEnabled:', stravaEnabled);
-            
+
+            // Initialize unit selector
+            initializeUnitSelector();
+
             // Update UI immediately based on server-side value
             updateUIForStrava();
-            
+
             // Force show tab if enabled (double-check)
             if (stravaEnabled) {
                 const stravaTab = document.getElementById('tabStrava');
@@ -2626,14 +2664,14 @@
                     console.error('Strava tab button not found in DOM!');
                 }
             }
-            
+
             // Then load config from API and update again
             loadConfig().then(() => {
                 console.log('Config loaded - stravaEnabled:', stravaEnabled);
                 updateUIForStrava();
                 checkStravaStatus();
             });
-            
+
             // Check if we just connected (from URL parameter)
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('strava_connected') === 'true') {
@@ -2646,7 +2684,7 @@
                 }, 500);
             }
         });
-        
+
         // Performance Management Chart functions
         async function loadPMCData() {
             if (!currentAthleteId) {
@@ -2665,37 +2703,37 @@
                     return;
                 }
             }
-            
+
             const sportFilter = document.getElementById('pmcSportFilter').value;
             const days = parseInt(document.getElementById('pmcDaysFilter').value);
             const loadingDiv = document.getElementById('pmcLoading');
             const errorDiv = document.getElementById('pmcError');
-            
+
             // Show loading, hide error
             if (loadingDiv) loadingDiv.style.display = 'block';
             if (errorDiv) errorDiv.style.display = 'none';
-            
+
             try {
                 const response = await fetch(`/analytics/pmc?athlete_id=${currentAthleteId}&days=${days}&sport=${sportFilter}`);
-                
+
                 if (!response.ok) {
                     const error = await response.json();
                     throw new Error(error.detail || 'Failed to load PMC data');
                 }
-                
+
                 const pmcData = await response.json();
-                
+
                 if (!pmcData || pmcData.length === 0) {
                     showPMCError('No performance data available. Load activities first.');
                     return;
                 }
-                
+
                 // Render chart
                 renderPMCChart(pmcData);
-                
+
                 // Update insight card
                 updatePMCInsight(pmcData);
-                
+
             } catch (error) {
                 console.error('Error loading PMC data:', error);
                 showPMCError(error.message || 'Failed to load performance data');
@@ -2703,22 +2741,22 @@
                 if (loadingDiv) loadingDiv.style.display = 'none';
             }
         }
-        
+
         function renderPMCChart(pmcData) {
             const ctx = document.getElementById('pmcChart');
             if (!ctx) return;
-            
+
             // Destroy existing chart if it exists
             if (pmcChart) {
                 pmcChart.destroy();
             }
-            
+
             const dates = pmcData.map(d => d.date);
             const tss = pmcData.map(d => d.tss);
             const ctl = pmcData.map(d => d.ctl);
             const atl = pmcData.map(d => d.atl);
             const tsb = pmcData.map(d => d.tsb);
-            
+
             pmcChart = new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -2840,16 +2878,16 @@
                 }
             });
         }
-        
+
         function updatePMCInsight(pmcData) {
             if (!pmcData || pmcData.length === 0) return;
-            
+
             // Get latest values
             const latest = pmcData[pmcData.length - 1];
             const ctl = latest.ctl;
             const atl = latest.atl;
             const tsb = latest.tsb;
-            
+
             // Update current stats
             const statsDiv = document.getElementById('pmcCurrentStats');
             if (statsDiv) {
@@ -2868,7 +2906,7 @@
                     </div>
                 `;
             }
-            
+
             // Generate insight
             const insightDiv = document.getElementById('pmcInsight');
             if (insightDiv) {
@@ -2883,14 +2921,14 @@
                 insightDiv.textContent = insight;
             }
         }
-        
+
         function showPMCError(message) {
             const errorDiv = document.getElementById('pmcError');
             const errorText = document.getElementById('pmcErrorText');
             if (errorDiv) errorDiv.style.display = 'block';
             if (errorText) errorText.textContent = message;
         }
-        
+
         // Load PMC data when Performance section is shown (called from Strava section)
         function showPerformanceChart() {
             const perfSection = document.getElementById('performanceSection');
@@ -2910,336 +2948,6 @@
                     });
                 }
             }
-        }
-        
-        // Running Insights functions
-        async function loadRunningInsights() {
-            if (!currentAthleteId) {
-                try {
-                    const statusResponse = await fetch('/strava/status');
-                    const status = await statusResponse.json();
-                    if (status.connected && status.athlete_id) {
-                        currentAthleteId = status.athlete_id;
-                    } else {
-                        showRunningInsightsError('Please connect to Strava first');
-                        return;
-                    }
-                } catch (e) {
-                    showRunningInsightsError('Could not determine athlete_id. Please connect to Strava.');
-                    return;
-                }
-            }
-            
-            const days = parseInt(document.getElementById('runningDaysFilter').value);
-            const loadingDiv = document.getElementById('runningInsightsLoading');
-            const errorDiv = document.getElementById('runningInsightsError');
-            const contentDiv = document.getElementById('runningInsightsContent');
-            
-            // Show loading, hide error and content
-            if (loadingDiv) loadingDiv.style.display = 'block';
-            if (errorDiv) errorDiv.style.display = 'none';
-            if (contentDiv) contentDiv.style.display = 'none';
-            
-            try {
-                const response = await fetch(`/analytics/running-insights?athlete_id=${currentAthleteId}&days=${days}`);
-                
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.detail || 'Failed to load running insights');
-                }
-                
-                const data = await response.json();
-                
-                if (!data || data.total_runs === 0) {
-                    showRunningInsightsError('No running activities found. Load activities first and filter for Run.');
-                    return;
-                }
-                
-                // Render insights
-                renderRunningInsights(data);
-                
-                // Show content
-                if (contentDiv) contentDiv.style.display = 'block';
-                
-            } catch (error) {
-                console.error('Error loading running insights:', error);
-                showRunningInsightsError(error.message || 'Failed to load running insights');
-            } finally {
-                if (loadingDiv) loadingDiv.style.display = 'none';
-            }
-        }
-        
-        function renderRunningInsights(data) {
-            // Render strengths
-            const strengthsDiv = document.getElementById('runningStrengths');
-            if (strengthsDiv) {
-                if (data.strengths && data.strengths.length > 0) {
-                    strengthsDiv.innerHTML = '<ul style="margin: 0; padding-left: 20px;">' +
-                        data.strengths.map(s => `<li style="margin-bottom: 8px;">${s}</li>`).join('') +
-                        '</ul>';
-                } else {
-                    strengthsDiv.innerHTML = '<p style="opacity: 0.8;">No specific strengths identified yet. Keep training consistently!</p>';
-                }
-            }
-            
-            // Render gaps
-            const gapsDiv = document.getElementById('runningGaps');
-            if (gapsDiv) {
-                if (data.gaps && data.gaps.length > 0) {
-                    gapsDiv.innerHTML = '<ul style="margin: 0; padding-left: 20px;">' +
-                        data.gaps.map(g => `<li style="margin-bottom: 8px;">${g}</li>`).join('') +
-                        '</ul>';
-                } else {
-                    gapsDiv.innerHTML = '<p style="opacity: 0.8;">Great job! No major gaps identified.</p>';
-                }
-            }
-            
-            // Render recommendations
-            const recDiv = document.getElementById('runningRecommendations');
-            if (recDiv) {
-                if (data.recommendations && data.recommendations.length > 0) {
-                    recDiv.innerHTML = '<ul style="margin: 0; padding-left: 20px;">' +
-                        data.recommendations.map(r => `<li style="margin-bottom: 8px;">${r}</li>`).join('') +
-                        '</ul>';
-                } else {
-                    recDiv.innerHTML = '<p style="opacity: 0.9;">Continue with your current training plan.</p>';
-                }
-            }
-            
-            // Render key metrics
-            const metricsDiv = document.getElementById('runningMetrics');
-            if (metricsDiv && data.metrics) {
-                const m = data.metrics;
-                metricsDiv.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Total Runs</div>
-                        <div style="font-size: 2em; font-weight: bold; color: #667eea;">${m.total_runs || 0}</div>
-                    </div>
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Total Distance</div>
-                        <div style="font-size: 2em; font-weight: bold; color: #667eea;">${(m.total_distance_km || 0).toFixed(1)} km</div>
-                    </div>
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Avg Distance</div>
-                        <div style="font-size: 2em; font-weight: bold; color: #667eea;">${(m.avg_distance_km || 0).toFixed(1)} km</div>
-                    </div>
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Avg Pace</div>
-                        <div style="font-size: 2em; font-weight: bold; color: #667eea;">${m.avg_pace_min_per_km ? m.avg_pace_min_per_km.toFixed(2) : 'N/A'} min/km</div>
-                    </div>
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Runs/Week</div>
-                        <div style="font-size: 2em; font-weight: bold; color: #667eea;">${(m.runs_per_week || 0).toFixed(1)}</div>
-                    </div>
-                `;
-            }
-            
-            // Render charts
-            if (data.metrics && data.metrics.runs) {
-                renderRunningCharts(data.metrics.runs, data.metrics);
-            }
-        }
-        
-        function renderRunningCharts(runs, metrics) {
-            // Destroy existing charts
-            Object.values(runningCharts).forEach(chart => {
-                if (chart) chart.destroy();
-            });
-            runningCharts = {};
-            
-            // 1. Pace Trend Chart
-            const paceCtx = document.getElementById('paceTrendChart');
-            if (paceCtx) {
-                const runsWithPace = runs.filter(r => r.pace_min_per_km !== null).sort((a, b) => new Date(a.date) - new Date(b.date));
-                const paceDates = runsWithPace.map(r => new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
-                const paces = runsWithPace.map(r => r.pace_min_per_km);
-                
-                runningCharts.paceTrend = new Chart(paceCtx, {
-                    type: 'line',
-                    data: {
-                        labels: paceDates,
-                        datasets: [{
-                            label: 'Pace (min/km)',
-                            data: paces,
-                            borderColor: '#667eea',
-                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                            borderWidth: 2,
-                            fill: true,
-                            tension: 0.4,
-                            pointRadius: 3,
-                            pointHoverRadius: 5
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: true,
-                        aspectRatio: 2,
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        return `Pace: ${context.parsed.y.toFixed(2)} min/km`;
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                reverse: true, // Faster pace = lower number
-                                title: {
-                                    display: true,
-                                    text: 'Pace (min/km) - Lower is Faster'
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-            
-            // 2. Distance Distribution Chart
-            const distCtx = document.getElementById('distanceDistChart');
-            if (distCtx) {
-                runningCharts.distanceDist = new Chart(distCtx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Short (<5km)', 'Medium (5-15km)', 'Long (≥15km)'],
-                        datasets: [{
-                            data: [
-                                metrics.short_runs_count || 0,
-                                metrics.medium_runs_count || 0,
-                                metrics.long_runs_count || 0
-                            ],
-                            backgroundColor: [
-                                '#f59e0b',
-                                '#667eea',
-                                '#10b981'
-                            ]
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: true,
-                        aspectRatio: 1.5,
-                        plugins: {
-                            legend: {
-                                position: 'bottom'
-                            }
-                        }
-                    }
-                });
-            }
-            
-            // 3. Weekly Volume Chart
-            const volumeCtx = document.getElementById('volumeChart');
-            if (volumeCtx) {
-                // Group runs by week
-                const weeklyData = {};
-                runs.forEach(run => {
-                    const date = new Date(run.date);
-                    const weekStart = new Date(date);
-                    weekStart.setDate(date.getDate() - date.getDay()); // Sunday
-                    const weekKey = weekStart.toISOString().split('T')[0];
-                    
-                    if (!weeklyData[weekKey]) {
-                        weeklyData[weekKey] = { distance: 0, count: 0, weekLabel: weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) };
-                    }
-                    weeklyData[weekKey].distance += run.distance_km;
-                    weeklyData[weekKey].count += 1;
-                });
-                
-                const weeks = Object.keys(weeklyData).sort();
-                const weeklyDistances = weeks.map(w => weeklyData[w].distance);
-                const weeklyCounts = weeks.map(w => weeklyData[w].count);
-                const weekLabels = weeks.map(w => weeklyData[w].weekLabel);
-                
-                runningCharts.volume = new Chart(volumeCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: weekLabels,
-                        datasets: [
-                            {
-                                label: 'Weekly Distance (km)',
-                                data: weeklyDistances,
-                                backgroundColor: 'rgba(102, 126, 234, 0.6)',
-                                borderColor: '#667eea',
-                                borderWidth: 1,
-                                yAxisID: 'y'
-                            },
-                            {
-                                label: 'Runs per Week',
-                                data: weeklyCounts,
-                                type: 'line',
-                                borderColor: '#f59e0b',
-                                backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                borderWidth: 2,
-                                fill: false,
-                                tension: 0.4,
-                                yAxisID: 'y1'
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: true,
-                        aspectRatio: 2.5,
-                        plugins: {
-                            legend: {
-                                display: true,
-                                position: 'top'
-                            }
-                        },
-                        scales: {
-                            y: {
-                                type: 'linear',
-                                display: true,
-                                position: 'left',
-                                title: {
-                                    display: true,
-                                    text: 'Distance (km)'
-                                }
-                            },
-                            y1: {
-                                type: 'linear',
-                                display: true,
-                                position: 'right',
-                                title: {
-                                    display: true,
-                                    text: 'Number of Runs'
-                                },
-                                grid: {
-                                    drawOnChartArea: false
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-        }
-        
-        function showRunningInsights() {
-            const insightsSection = document.getElementById('runningInsightsSection');
-            if (insightsSection) {
-                insightsSection.style.display = 'block';
-                insightsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                // Load data if athlete is connected
-                if (currentAthleteId) {
-                    loadRunningInsights();
-                } else {
-                    checkStravaStatus().then(() => {
-                        if (currentAthleteId) {
-                            loadRunningInsights();
-                        }
-                    });
-                }
-            }
-        }
-        
-        function showRunningInsightsError(message) {
-            const errorDiv = document.getElementById('runningInsightsError');
-            const errorText = document.getElementById('runningInsightsErrorText');
-            if (errorDiv) errorDiv.style.display = 'block';
-            if (errorText) errorText.textContent = message;
         }
     </script>
 </body>
