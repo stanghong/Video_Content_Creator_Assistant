@@ -1,6 +1,4 @@
-"""
-FastAPI backend for swimming workout dashboard.
-"""
+"""FastAPI backend for the Coros Fit dashboard."""
 
 import logging
 import os
@@ -25,9 +23,12 @@ from pmc_calculator import calculate_pmc
 from analysis_engine import analyze_workout
 from comparison_engine import analyze_multiple_workouts
 from running_analysis import analyze_running_strengths_gaps
+from settings import get_settings
+
+SETTINGS = get_settings()
 
 # Configure app logging once at startup.
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_LEVEL = SETTINGS.log_level
 logging.basicConfig(
     level=LOG_LEVEL,
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
@@ -35,18 +36,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Runtime environment configuration
-ENV = os.getenv("ENV", "production").strip().lower()
-IS_DEV_ENV = ENV in {"dev", "development", "local"}
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
-
-
-def parse_cors_origins() -> List[str]:
-    """Parse comma-separated CORS origins from env."""
-    raw_origins = os.getenv("CORS_ORIGINS", "").strip()
-    if not raw_origins:
-        return ["*"] if IS_DEV_ENV else []
-
-    return [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+ENV = SETTINGS.env
+IS_DEV_ENV = SETTINGS.is_dev_env
+MAX_UPLOAD_BYTES = SETTINGS.max_upload_bytes
 
 
 def make_serializable(obj):
@@ -83,7 +75,7 @@ try:
     
     # Auto-create database tables if DB_AUTO_CREATE is set to true
     if DB_AVAILABLE:
-        db_auto_create = os.getenv("DB_AUTO_CREATE", "false").lower() in ("true", "1", "yes", "on")
+        db_auto_create = SETTINGS.db_auto_create
         if db_auto_create:
             try:
                 Base.metadata.create_all(bind=engine)
@@ -110,7 +102,7 @@ except ImportError:
     logger.warning("Database module not available. Database features disabled.")
 
 app = FastAPI(
-    title="Swimming Workout Dashboard",
+    title="Coros Fit Dashboard",
     version="1.0.0",
     docs_url="/docs" if IS_DEV_ENV else None,
     redoc_url="/redoc" if IS_DEV_ENV else None,
@@ -124,7 +116,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # Add CORS middleware
-cors_origins = parse_cors_origins()
+cors_origins = SETTINGS.cors_origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
@@ -154,9 +146,8 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 # Feature flags from environment variables
-# Handle various formats: "true", "True", "TRUE", "1", etc.
 _strava_enabled_raw = os.getenv("STRAVA_ENABLED", "false").strip().lower()
-STRAVA_ENABLED = _strava_enabled_raw in ("true", "1", "yes", "on")
+STRAVA_ENABLED = SETTINGS.strava_enabled
 logger.info("STRAVA_ENABLED=%s (env=%s)", STRAVA_ENABLED, os.getenv("STRAVA_ENABLED", "NOT SET"))
 
 
@@ -350,7 +341,7 @@ else:
     logger.info("Strava integration is disabled via STRAVA_ENABLED environment variable.")
 
 # Import dev routes only when ENV=dev
-if ENV == "dev":
+if IS_DEV_ENV:
     try:
         try:
             from .dev_routes import router as dev_router
@@ -500,7 +491,7 @@ async def compare_workouts(files: List[UploadFile] = File(...)):
 @app.get("/api/health")
 async def health_check():
     """Health check endpoint."""
-    return {"status": "ok", "message": "Swimming Dashboard API is running"}
+    return {"status": "ok", "message": "Coros Fit API is running"}
 
 
 @app.get("/api/test")
@@ -863,7 +854,7 @@ async def get_running_insights(athlete_id: Optional[int] = None, days: int = 90)
 
 
 # Background sync job (optional, controlled by env var)
-BACKGROUND_SYNC_ENABLED = os.getenv("BACKGROUND_SYNC_ENABLED", "false").lower() in ("true", "1", "yes", "on")
+BACKGROUND_SYNC_ENABLED = SETTINGS.background_sync_enabled
 
 @app.on_event("startup")
 async def startup_event():
@@ -895,7 +886,5 @@ async def shutdown_event():
 
 if __name__ == "__main__":
     import uvicorn
-    import os
-    # Use PORT environment variable for Render.com, default to 8000 for local
-    port = int(os.environ.get("PORT", 8000))
+    port = SETTINGS.port
     uvicorn.run(app, host="0.0.0.0", port=port)

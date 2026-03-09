@@ -28,6 +28,12 @@ def load_swim_data(df: pd.DataFrame) -> Dict:
         metadata['avg_stroke_rate'] = df['session_avg_cadence'].iloc[0]
     if 'session_avg_speed' in df.columns:
         metadata['avg_speed_ms'] = df['session_avg_speed'].iloc[0]
+    if 'session_avg_heart_rate' in df.columns:
+        metadata['avg_heart_rate'] = df['session_avg_heart_rate'].iloc[0]
+    if 'session_max_heart_rate' in df.columns:
+        metadata['max_heart_rate'] = df['session_max_heart_rate'].iloc[0]
+    if 'session_sport' in df.columns and str(df['session_sport'].iloc[0]).strip():
+        metadata['sport_type'] = df['session_sport'].iloc[0]
     
     return metadata
 
@@ -133,6 +139,215 @@ def calculate_swim_metrics(df: pd.DataFrame) -> Dict:
                 metrics['stroke_rate_for_efficiency'] = stroke_valid
     
     return metrics
+
+
+def infer_sport_type(df: pd.DataFrame, metadata: Dict) -> str:
+    """Infer the sport type from session metadata or activity columns."""
+    raw_sport = metadata.get('sport_type')
+    if not raw_sport:
+        for column in ['session_sport', 'activity_type']:
+            if column in df.columns:
+                series = df[column].dropna()
+                if len(series) > 0 and str(series.iloc[0]).strip():
+                    raw_sport = series.iloc[0]
+                    break
+
+    if not raw_sport and 'session_pool_length' in df.columns:
+        pool_lengths = pd.to_numeric(df['session_pool_length'], errors='coerce').fillna(0)
+        if len(pool_lengths) > 0 and pool_lengths.max() > 0:
+            raw_sport = 'Swim'
+
+    if not raw_sport:
+        return "Swim"
+
+    normalized = str(raw_sport).replace('_', ' ').strip()
+    lower = normalized.lower()
+
+    if 'open water' in lower:
+        return "Open Water Swim"
+    if 'swim' in lower:
+        return "Swim"
+    if 'run' in lower:
+        return "Running"
+    if 'ride' in lower or 'bike' in lower or 'cycle' in lower:
+        return "Cycling"
+    if 'walk' in lower:
+        return "Walking"
+
+    return normalized.title()
+
+
+def _downsample_series(values: np.ndarray, max_points: int = 180) -> List[float]:
+    """Downsample a 1D numeric array for chart payloads."""
+    if len(values) <= max_points:
+        return values.tolist()
+
+    indices = np.linspace(0, len(values) - 1, max_points, dtype=int)
+    return values[indices].tolist()
+
+
+def calculate_body_response_metrics(df: pd.DataFrame, sport_type: str) -> Dict:
+    """
+    Calculate heart-rate drift and output decoupling metrics for one session.
+
+    Positive decoupling means output per beat got worse in the second half.
+    """
+    hr_col = None
+    for candidate in ['heart_rate', 'heartrate']:
+        if candidate in df.columns:
+            hr_col = candidate
+            break
+
+    speed_col = None
+    for candidate in ['enhanced_speed', 'speed']:
+        if candidate in df.columns:
+            speed_col = candidate
+            break
+
+    if hr_col is None or speed_col is None:
+        return {"available": False, "reason": "Heart rate or speed data not available."}
+
+    heart_rate = pd.to_numeric(df[hr_col], errors='coerce')
+    speed = pd.to_numeric(df[speed_col], errors='coerce')
+    elapsed = pd.to_numeric(df['time'], errors='coerce') if 'time' in df.columns else pd.Series(np.arange(len(df)))
+    cadence = pd.to_numeric(df['cadence'], errors='coerce') if 'cadence' in df.columns else pd.Series([np.nan] * len(df))
+
+    valid = heart_rate.notna() & speed.notna() & elapsed.notna() & (heart_rate > 0) & (speed > 0)
+    heart_rate = heart_rate[valid].reset_index(drop=True)
+    speed = speed[valid].reset_index(drop=True)
+    elapsed = elapsed[valid].reset_index(drop=True)
+    cadence = cadence[valid].reset_index(drop=True)
+
+    if len(heart_rate) < 12:
+        return {"available": False, "reason": "Not enough heart rate samples for fatigue analysis."}
+
+    # Remove the edges of the session to reduce warm-up and cool-down noise.
+    if len(heart_rate) >= 40:
+        trim = max(1, int(len(heart_rate) * 0.05))
+        heart_rate = heart_rate.iloc[trim:-trim].reset_index(drop=True)
+        speed = speed.iloc[trim:-trim].reset_index(drop=True)
+        elapsed = elapsed.iloc[trim:-trim].reset_index(drop=True)
+        cadence = cadence.iloc[trim:-trim].reset_index(drop=True)
+
+    split = len(heart_rate) // 2
+    if split < 5:
+        return {"available": False, "reason": "Session too short for first-half vs second-half comparison."}
+
+    first_hr = heart_rate.iloc[:split]
+    second_hr = heart_rate.iloc[split:]
+    first_speed = speed.iloc[:split]
+    second_speed = speed.iloc[split:]
+
+    first_avg_hr = float(first_hr.mean())
+    second_avg_hr = float(second_hr.mean())
+    first_avg_speed = float(first_speed.mean())
+    second_avg_speed = float(second_speed.mean())
+    avg_hr = float(heart_rate.mean())
+    max_hr = float(heart_rate.max())
+
+    hr_drift_pct = ((second_avg_hr - first_avg_hr) / first_avg_hr * 100.0) if first_avg_hr > 0 else 0.0
+    speed_change_pct = ((second_avg_speed - first_avg_speed) / first_avg_speed * 100.0) if first_avg_speed > 0 else 0.0
+
+    first_efficiency = first_avg_speed / first_avg_hr if first_avg_hr > 0 else 0.0
+    second_efficiency = second_avg_speed / second_avg_hr if second_avg_hr > 0 else 0.0
+    decoupling_pct = ((first_efficiency - second_efficiency) / first_efficiency * 100.0) if first_efficiency > 0 else 0.0
+
+    cadence_drift_pct = None
+    if cadence.notna().sum() >= 12:
+        first_cadence = cadence.iloc[:split].dropna()
+        second_cadence = cadence.iloc[split:].dropna()
+        if len(first_cadence) > 0 and len(second_cadence) > 0 and first_cadence.mean() > 0:
+            cadence_drift_pct = float((second_cadence.mean() - first_cadence.mean()) / first_cadence.mean() * 100.0)
+
+    fatigue_signal = "Stable"
+    summary = "Body response stayed fairly steady through the session."
+    next_action = "Keep your next session aerobic and repeat this pacing profile."
+
+    if decoupling_pct >= 7 and speed_change_pct >= -3:
+        fatigue_signal = "Aerobic fatigue"
+        summary = (
+            f"Output held reasonably steady, but cardiac cost rose late. "
+            f"Heart rate drifted {hr_drift_pct:.1f}% and decoupling reached {decoupling_pct:.1f}%."
+        )
+        next_action = "Recover first, then keep your next quality session controlled rather than harder."
+    elif decoupling_pct >= 7 and speed_change_pct < -3:
+        fatigue_signal = "Late fade"
+        summary = (
+            f"Output faded {abs(speed_change_pct):.1f}% while heart rate drifted {hr_drift_pct:.1f}%. "
+            f"That is a clear late-session fatigue signature."
+        )
+        next_action = "Back off intensity next session and review fueling, pacing, and recovery."
+    elif decoupling_pct <= 0 and speed_change_pct >= 0:
+        fatigue_signal = "Strong finish"
+        summary = (
+            f"You finished at equal or better output for the same internal cost. "
+            f"Decoupling was {decoupling_pct:.1f}%, which suggests efficient execution."
+        )
+        next_action = "You can keep building, but protect the easy days so this efficiency sticks."
+    elif abs(decoupling_pct) <= 4:
+        fatigue_signal = "Controlled"
+        summary = (
+            f"Output and heart rate stayed well matched. "
+            f"Decoupling was only {decoupling_pct:.1f}%, which is a good control signal."
+        )
+        next_action = "Progress volume gradually before adding more intensity."
+
+    if sport_type.lower().startswith("run") and decoupling_pct >= 5 and speed_change_pct >= -2:
+        summary += " Pace held better than the physiology did, so the limiter was more aerobic than mechanical."
+    elif sport_type.lower().startswith("swim") and decoupling_pct >= 5:
+        summary += " Stroke rhythm likely masked the fatigue for a while, but cardiac cost still drifted up."
+
+    if len(heart_rate) >= 72:
+        segment_count = 6
+    elif len(heart_rate) >= 36:
+        segment_count = 4
+    else:
+        segment_count = 3
+
+    segment_points = []
+    segment_indices = np.array_split(np.arange(len(heart_rate)), segment_count)
+    for index, indices in enumerate(segment_indices):
+        if len(indices) == 0:
+            continue
+        hr_slice = heart_rate.iloc[indices]
+        speed_slice = speed.iloc[indices]
+        cadence_slice = cadence.iloc[indices].dropna()
+        time_slice = elapsed.iloc[indices]
+        segment_points.append({
+            "segment": index + 1,
+            "avg_hr": float(hr_slice.mean()),
+            "avg_speed_ms": float(speed_slice.mean()),
+            "avg_cadence": float(cadence_slice.mean()) if len(cadence_slice) > 0 else None,
+            "start_min": float(time_slice.iloc[0] / 60.0),
+            "end_min": float(time_slice.iloc[-1] / 60.0),
+            "phase": "Late" if index >= segment_count / 2 else "Early"
+        })
+
+    chart_labels = [round(value / 60.0, 1) for value in _downsample_series(elapsed.to_numpy(), max_points=160)]
+    heart_rate_chart = _downsample_series(heart_rate.to_numpy(), max_points=160)
+    output_chart = _downsample_series(speed.to_numpy(), max_points=160)
+
+    return {
+        "available": True,
+        "sport_type": sport_type,
+        "avg_hr": round(avg_hr, 1),
+        "max_hr": round(max_hr, 1),
+        "first_half_avg_hr": round(first_avg_hr, 1),
+        "second_half_avg_hr": round(second_avg_hr, 1),
+        "first_half_avg_speed_ms": round(first_avg_speed, 4),
+        "second_half_avg_speed_ms": round(second_avg_speed, 4),
+        "hr_drift_pct": round(hr_drift_pct, 2),
+        "speed_change_pct": round(speed_change_pct, 2),
+        "decoupling_pct": round(decoupling_pct, 2),
+        "cadence_drift_pct": round(cadence_drift_pct, 2) if cadence_drift_pct is not None else None,
+        "fatigue_signal": fatigue_signal,
+        "summary": summary,
+        "next_action": next_action,
+        "time_labels_min": chart_labels,
+        "heart_rate_data": heart_rate_chart,
+        "output_data": output_chart,
+        "segment_points": segment_points,
+    }
 
 
 def detect_workout_type(df: pd.DataFrame, metrics: Dict) -> str:
@@ -498,8 +713,11 @@ def convert_to_native_types(obj):
 def analyze_workout(df: pd.DataFrame) -> Dict:
     """Complete analysis pipeline for a single workout."""
     metadata = load_swim_data(df)
+    sport_type = infer_sport_type(df, metadata)
+    metadata['sport_type'] = sport_type
     metrics = calculate_swim_metrics(df)
     workout_type = detect_workout_type(df, metrics)
+    body_response = calculate_body_response_metrics(df, sport_type)
     
     # Add distance to metrics
     metrics['distance_m'] = metadata.get('distance_m', 0)
@@ -514,6 +732,7 @@ def analyze_workout(df: pd.DataFrame) -> Dict:
     # Prepare result with all data
     result = {
         'metadata': metadata,
+        'sport_type': sport_type,
         'metrics': {
             'distance_m': metrics.get('distance_m', 0),
             'total_time_sec': metadata.get('total_time_sec', 0),
@@ -537,6 +756,7 @@ def analyze_workout(df: pd.DataFrame) -> Dict:
         'sub_scores': sub_scores,
         'total_score': total_score,
         'verdict': verdict,
+        'body_response': body_response,
         'coach_summary': coach_summary,
         'pros': pros,
         'cons': cons,

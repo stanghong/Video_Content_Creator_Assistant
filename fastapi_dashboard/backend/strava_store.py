@@ -9,14 +9,18 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import Optional, Dict, List
 from datetime import datetime
-import os
 import time
 import httpx
+import logging
 from models import User, StravaToken, Activity
+from settings import get_settings
+
+logger = logging.getLogger(__name__)
+SETTINGS = get_settings()
 
 # Strava OAuth configuration (for token refresh)
-STRAVA_CLIENT_ID = os.getenv("STRAVA_CLIENT_ID", "")
-STRAVA_CLIENT_SECRET = os.getenv("STRAVA_CLIENT_SECRET", "")
+STRAVA_CLIENT_ID = SETTINGS.strava_client_id
+STRAVA_CLIENT_SECRET = SETTINGS.strava_client_secret
 
 
 def get_or_create_user(db: Session, athlete_id: int, athlete_info: Optional[Dict] = None) -> User:
@@ -48,7 +52,7 @@ def get_or_create_user(db: Session, athlete_id: int, athlete_info: Optional[Dict
                 db.commit()
                 db.refresh(user)
             except Exception as e:
-                print(f"WARNING: Failed to update athlete info: {e}")
+                logger.warning("Failed to update athlete info for athlete_id=%s: %s", athlete_id, e)
         return user
     
     # Create new user if not found
@@ -82,7 +86,7 @@ def get_or_create_user(db: Session, athlete_id: int, athlete_info: Optional[Dict
                     db.commit()
                     db.refresh(user)
                 except Exception as e:
-                    print(f"WARNING: Failed to update athlete info: {e}")
+                    logger.warning("Failed to update athlete info for athlete_id=%s: %s", athlete_id, e)
             return user
         raise
 
@@ -179,11 +183,11 @@ async def ensure_valid_access_token(db: Session, athlete_id: int) -> Optional[st
     token = get_token_for_athlete(db, athlete_id)
     
     if not token:
-        print(f"DEBUG: No token found in database for athlete_id={athlete_id}")
+        logger.info("No token found in database for athlete_id=%s", athlete_id)
         return None
     
     if not token.access_token:
-        print(f"DEBUG: Token exists but access_token is empty for athlete_id={athlete_id}")
+        logger.warning("Token exists but access_token is empty for athlete_id=%s", athlete_id)
         return None
     
     # Check if token is expired (with 60 second buffer)
@@ -195,11 +199,11 @@ async def ensure_valid_access_token(db: Session, athlete_id: int) -> Optional[st
     if expires_at <= (current_time + buffer_seconds):
         # Token is expired or about to expire, refresh it
         if not STRAVA_CLIENT_ID or not STRAVA_CLIENT_SECRET:
-            print("WARNING: Strava client credentials not configured. Cannot refresh token.")
+            logger.warning("Strava client credentials not configured. Cannot refresh token.")
             return None
         
         if not token.refresh_token:
-            print("WARNING: No refresh token available. Cannot refresh access token.")
+            logger.warning("No refresh token available for athlete_id=%s. Cannot refresh access token.", athlete_id)
             return None
         
         try:
@@ -223,10 +227,14 @@ async def ensure_valid_access_token(db: Session, athlete_id: int) -> Optional[st
                         error_detail = str(error_json)
                     except:
                         pass
-                    print(f"ERROR: Strava token refresh failed (status {refresh_response.status_code}): {error_detail}")
-                    print(f"DEBUG: Client ID: {STRAVA_CLIENT_ID[:10]}... (first 10 chars)")
-                    print(f"DEBUG: Has refresh_token: {bool(token.refresh_token)}")
-                    print(f"DEBUG: Refresh token length: {len(token.refresh_token) if token.refresh_token else 0}")
+                    logger.warning(
+                        "Strava token refresh failed for athlete_id=%s status=%s has_refresh_token=%s refresh_token_length=%s detail=%s",
+                        athlete_id,
+                        refresh_response.status_code,
+                        bool(token.refresh_token),
+                        len(token.refresh_token) if token.refresh_token else 0,
+                        error_detail,
+                    )
                     return None
                 
                 refresh_data = refresh_response.json()
@@ -241,17 +249,17 @@ async def ensure_valid_access_token(db: Session, athlete_id: int) -> Optional[st
                 try:
                     db.commit()
                     db.refresh(token)
-                    print(f"INFO: Token refreshed successfully for athlete_id={athlete_id}")
+                    logger.info("Token refreshed successfully for athlete_id=%s", athlete_id)
                 except Exception as e:
                     db.rollback()
-                    print(f"ERROR: Failed to save refreshed token to database: {str(e)}")
+                    logger.warning("Failed to save refreshed token for athlete_id=%s: %s", athlete_id, e)
                     return None
         
         except httpx.HTTPStatusError as e:
-            print(f"ERROR: HTTP error during token refresh: {e.response.text}")
+            logger.warning("HTTP error during token refresh for athlete_id=%s: %s", athlete_id, e.response.text)
             return None
         except Exception as e:
-            print(f"ERROR: Exception during token refresh: {str(e)}")
+            logger.exception("Exception during token refresh for athlete_id=%s", athlete_id)
             return None
     
     # Return the (now valid) access token
@@ -297,7 +305,7 @@ def upsert_activity(db: Session, user_id: int, activity_data: Dict) -> Activity:
                     start_date_str = start_date_str[:-1] + "+00:00"
                 start_date = datetime.fromisoformat(start_date_str)
         except Exception as e:
-            print(f"WARNING: Failed to parse start_date '{activity_data.get('start_date')}': {e}")
+            logger.warning("Failed to parse start_date '%s': %s", activity_data.get("start_date"), e)
     
     # Try to find existing activity
     activity = db.query(Activity).filter(Activity.id == activity_id).first()

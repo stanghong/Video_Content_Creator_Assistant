@@ -1,17 +1,22 @@
 #!/bin/bash
-# Test database connectivity locally
+set -euo pipefail
 
 cd "$(dirname "$0")"
 
-export DATABASE_URL="postgresql://postgres:1Lstjls%40baco@db.gomnffxjxiktwniqqwsc.supabase.co:5432/postgres?sslmode=require"
-export DB_AUTO_CREATE=true
+if [ -f ".env" ]; then
+    set -a
+    source .env
+    set +a
+fi
+
+: "${DATABASE_URL:?Set DATABASE_URL in your shell or fastapi_dashboard/.env before running this script.}"
+export DB_AUTO_CREATE="${DB_AUTO_CREATE:-true}"
 
 echo "=== Local Database Test ==="
-echo "DATABASE_URL: ${DATABASE_URL:0:60}..."
+echo "DATABASE_URL configured"
 echo "DB_AUTO_CREATE: $DB_AUTO_CREATE"
 echo ""
 
-# Test Python connection first
 echo "1. Testing Python database connection..."
 python3 -c "
 import sys
@@ -19,23 +24,13 @@ sys.path.insert(0, 'backend')
 from db import test_db_connection
 success, error = test_db_connection()
 if success:
-    print('   ✅ Database connection: SUCCESS')
+    print('   OK: Database connection succeeded')
 else:
-    print(f'   ❌ Database connection: FAILED')
-    print(f'   Error: {error}')
+    print('   ERROR: Database connection failed')
+    print(f'   Detail: {error}')
     sys.exit(1)
 "
 
-if [ $? -ne 0 ]; then
-    echo "Python connection test failed. Check DATABASE_URL."
-    exit 1
-fi
-
 echo ""
-echo "2. Starting FastAPI server..."
-echo "   Server will run on http://localhost:8000"
-echo "   Press Ctrl+C to stop"
-echo ""
-
-# Start server
+echo "2. Starting FastAPI server on http://localhost:8000"
 python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload

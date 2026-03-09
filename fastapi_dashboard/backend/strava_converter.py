@@ -69,6 +69,9 @@ def strava_streams_to_dataframe(activity: Dict, streams: Dict) -> pd.DataFrame:
     df['session_total_elapsed_time'] = activity.get('elapsed_time', 0)  # seconds
     df['session_avg_speed'] = activity.get('average_speed', 0)  # m/s
     df['session_avg_cadence'] = activity.get('average_cadence', 0)  # strokes/min for swimming
+    df['session_avg_heart_rate'] = activity.get('average_heartrate', 0)
+    df['session_max_heart_rate'] = activity.get('max_heartrate', 0)
+    df['session_sport'] = activity.get('sport_type') or activity.get('type') or ''
     df['session_pool_length'] = 0  # Not available from Strava, set to 0
     
     # Map Strava fields to expected column names
@@ -100,6 +103,9 @@ def create_minimal_dataframe_from_activity(activity: Dict) -> pd.DataFrame:
         'session_total_elapsed_time': [activity.get('elapsed_time', 0)],
         'session_avg_speed': [activity.get('average_speed', 0)],
         'session_avg_cadence': [activity.get('average_cadence', 0)],
+        'session_avg_heart_rate': [activity.get('average_heartrate', 0)],
+        'session_max_heart_rate': [activity.get('max_heartrate', 0)],
+        'session_sport': [activity.get('sport_type') or activity.get('type') or ''],
         'session_pool_length': [0],
         'enhanced_speed': [activity.get('average_speed', 0)]
     }

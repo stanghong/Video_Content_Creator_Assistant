@@ -1,20 +1,23 @@
 #!/bin/bash
-# Start server with Strava OAuth enabled for local testing
+set -euo pipefail
 
-export STRAVA_ENABLED=true
-export STRAVA_CLIENT_ID=200992
-export STRAVA_CLIENT_SECRET=b7ee5d7674ba41842774e8b0cbd8fc6e27b92cec
-export STRAVA_REDIRECT_URI=http://127.0.0.1:8000/strava/callback
+cd "$(dirname "$0")"
 
-echo "🏊 Starting server with Strava OAuth enabled..."
-echo ""
-echo "Environment variables set:"
-echo "  STRAVA_ENABLED=$STRAVA_ENABLED"
-echo "  STRAVA_CLIENT_ID=$STRAVA_CLIENT_ID"
-echo "  STRAVA_REDIRECT_URI=$STRAVA_REDIRECT_URI"
-echo ""
-echo "Server starting on http://127.0.0.1:8000"
-echo "Press Ctrl+C to stop"
-echo ""
+if [ -f ".env" ]; then
+    set -a
+    source .env
+    set +a
+fi
 
-python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+export STRAVA_ENABLED="${STRAVA_ENABLED:-true}"
+export STRAVA_REDIRECT_URI="${STRAVA_REDIRECT_URI:-http://localhost:8000/strava/callback}"
+
+if [ -z "${STRAVA_CLIENT_ID:-}" ] || [ -z "${STRAVA_CLIENT_SECRET:-}" ]; then
+    echo "Set STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET in fastapi_dashboard/.env or your shell before running this script."
+    exit 1
+fi
+
+PORT="${PORT:-8000}"
+
+echo "Starting with Strava enabled on http://localhost:${PORT}"
+python3 -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT" --reload

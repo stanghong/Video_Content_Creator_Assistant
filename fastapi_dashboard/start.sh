@@ -1,29 +1,26 @@
 #!/bin/bash
-# Start script for Swimming Dashboard
+set -euo pipefail
 
 cd "$(dirname "$0")"
 
-echo "🏊 Starting Swimming Workout Dashboard..."
-echo ""
+echo "Starting Coros Fit dashboard..."
 
-# Check if virtual environment exists
 if [ -d "venv" ]; then
-    echo "Activating virtual environment..."
     source venv/bin/activate
 fi
 
-# Install dependencies if needed
-if ! python3 -c "import fastapi" 2>/dev/null; then
+if [ -f ".env" ]; then
+    set -a
+    source .env
+    set +a
+fi
+
+if ! python3 -c "import fastapi" >/dev/null 2>&1; then
     echo "Installing dependencies..."
     pip install -r requirements.txt
 fi
 
-# Start the server
-echo "Starting FastAPI server on http://localhost:8000"
-echo "Press Ctrl+C to stop"
-echo ""
+PORT="${PORT:-8000}"
 
-# Run from fastapi_dashboard directory so uvicorn can find the module
-# This ensures backend.main:app can be imported correctly
-cd "$(dirname "$0")"
-python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+echo "Serving on http://localhost:${PORT}"
+python3 -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT" --reload

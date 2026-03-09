@@ -8,12 +8,18 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 import os
 import time
 from typing import Optional
+from urllib.parse import urlencode
+
+from settings import get_settings
+
+SETTINGS = get_settings()
+logger = logging.getLogger(__name__)
 
 try:
     import httpx
 except ImportError:
     httpx = None
-    print("Warning: httpx not installed. Strava features will not work.")
+    logger.warning("httpx not installed. Strava features will not work.")
 
 # Import database dependencies
 try:
@@ -23,15 +29,15 @@ try:
     DB_AVAILABLE = engine is not None
 except ImportError:
     DB_AVAILABLE = False
-    print("Warning: Database not available. Token persistence will not work.")
+    logger.warning("Database not available. Token persistence will not work.")
 
 router = APIRouter(prefix="/strava", tags=["strava"])
-logger = logging.getLogger(__name__)
 
 # Strava OAuth configuration
-STRAVA_CLIENT_ID = os.getenv("STRAVA_CLIENT_ID", "")
-STRAVA_CLIENT_SECRET = os.getenv("STRAVA_CLIENT_SECRET", "")
-STRAVA_REDIRECT_URI = os.getenv("STRAVA_REDIRECT_URI", "")
+STRAVA_CLIENT_ID = SETTINGS.strava_client_id
+STRAVA_CLIENT_SECRET = SETTINGS.strava_client_secret
+STRAVA_REDIRECT_URI = SETTINGS.strava_redirect_uri
+STRAVA_SCOPE = SETTINGS.strava_scope
 
 # In-memory token storage (in production, use database or secure storage)
 # Key: user_id (for now, using session or simple identifier)
@@ -70,13 +76,13 @@ async def strava_login():
             detail="Strava OAuth not configured. Please set STRAVA_CLIENT_ID and STRAVA_REDIRECT_URI."
         )
     
-    # Strava OAuth authorization URL
-    auth_url = (
-        f"https://www.strava.com/oauth/authorize?"
-        f"client_id={STRAVA_CLIENT_ID}&"
-        f"redirect_uri={STRAVA_REDIRECT_URI}&"
-        f"response_type=code&"
-        f"scope=activity:read_all"
+    auth_url = "https://www.strava.com/oauth/authorize?" + urlencode(
+        {
+            "client_id": STRAVA_CLIENT_ID,
+            "redirect_uri": STRAVA_REDIRECT_URI,
+            "response_type": "code",
+            "scope": STRAVA_SCOPE,
+        }
     )
     
     return RedirectResponse(url=auth_url)
@@ -114,10 +120,11 @@ async def strava_callback(
     # IMPORTANT: The redirect_uri must match EXACTLY what was used in the authorization request
     # Also, authorization codes can only be used once and expire quickly
     try:
-        # Log the redirect URI being used for debugging (but not secrets)
-        print(f"DEBUG: Using redirect_uri: {STRAVA_REDIRECT_URI}")
-        print(f"DEBUG: Client ID: {STRAVA_CLIENT_ID}")
-        print(f"DEBUG: Code received: {code[:20]}...")
+        logger.info(
+            "Exchanging Strava OAuth code using redirect_uri=%s for client_id=%s",
+            STRAVA_REDIRECT_URI,
+            STRAVA_CLIENT_ID,
+        )
         
         async with httpx.AsyncClient() as client:
             token_response = await client.post(
@@ -170,14 +177,20 @@ async def strava_callback(
                         )
                         if athlete_response.status_code == 200:
                             athlete_info = athlete_response.json()
-                            print(f"INFO: Fetched athlete info: id={athlete_info.get('id')}, "
-                                  f"username={athlete_info.get('username')}, "
-                                  f"firstname={athlete_info.get('firstname')}, "
-                                  f"lastname={athlete_info.get('lastname')}")
+                            logger.info(
+                                "Fetched Strava athlete info id=%s username=%s firstname=%s lastname=%s",
+                                athlete_info.get("id"),
+                                athlete_info.get("username"),
+                                athlete_info.get("firstname"),
+                                athlete_info.get("lastname"),
+                            )
                         else:
-                            print(f"WARNING: Failed to fetch athlete info: {athlete_response.status_code} - {athlete_response.text}")
+                            logger.warning(
+                                "Failed to fetch athlete info from Strava: status=%s",
+                                athlete_response.status_code,
+                            )
                 except Exception as e:
-                    print(f"WARNING: Exception fetching athlete info: {str(e)}")
+                    logger.warning("Exception fetching athlete info: %s", e)
             
             # Persist tokens to database if available
             if DB_AVAILABLE:
@@ -210,13 +223,19 @@ async def strava_callback(
                         # Upsert token
                         upsert_strava_token(db, user.id, token_payload)
                         
-                        print(f"INFO: Strava tokens persisted for athlete_id={athlete_id}, user_id={user.id}, "
-                              f"username={user.strava_username}, name={user.strava_firstname} {user.strava_lastname}")
+                        logger.info(
+                            "Strava tokens persisted for athlete_id=%s user_id=%s username=%s name=%s %s",
+                            athlete_id,
+                            user.id,
+                            user.strava_username,
+                            user.strava_firstname,
+                            user.strava_lastname,
+                        )
                     finally:
                         db.close()
                 except Exception as e:
                     # Log error but don't fail the OAuth flow
-                    print(f"WARNING: Failed to persist tokens to database: {str(e)}")
+                    logger.warning("Failed to persist tokens to database: %s", e)
                     # Fall back to in-memory storage
                     user_id = "default_user"
                     strava_tokens[user_id] = {
@@ -227,7 +246,7 @@ async def strava_callback(
                     }
             else:
                 # Fall back to in-memory storage if database not available
-                print("WARNING: Database not available, storing tokens in-memory only")
+                logger.warning("Database not available, storing tokens in-memory only")
                 user_id = "default_user"
                 strava_tokens[user_id] = {
                     "access_token": token_data.get("access_token"),
@@ -386,10 +405,14 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                 token = get_token_for_athlete(db, athlete_id)
                 if token:
                     current_time = int(time.time())
-                    print(f"DEBUG: Token exists but refresh failed or token invalid")
-                    print(f"DEBUG: Token expires_at: {token.expires_at}, current_time: {current_time}")
-                    print(f"DEBUG: Token expired: {token.expires_at <= current_time}")
-                    print(f"DEBUG: Has refresh_token: {bool(token.refresh_token)}")
+                    logger.warning(
+                        "Token exists but refresh failed or token is invalid for athlete_id=%s expires_at=%s current_time=%s expired=%s has_refresh_token=%s",
+                        athlete_id,
+                        token.expires_at,
+                        current_time,
+                        token.expires_at <= current_time,
+                        bool(token.refresh_token),
+                    )
                     raise HTTPException(
                         status_code=401,
                         detail="Strava access token expired or invalid. The token refresh may have failed. Please reconnect your Strava account."
@@ -477,7 +500,11 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                                 }
                                 upsert_activity(db, user.id, activity_payload)
                             except Exception as e:
-                                print(f"WARNING: Failed to upsert activity {activity_data.get('id')}: {str(e)}")
+                                logger.warning(
+                                    "Failed to upsert activity %s: %s",
+                                    activity_data.get("id"),
+                                    e,
+                                )
                                 continue
                 except ImportError:
                     activities = None
@@ -529,6 +556,9 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
                 "distance": activity_data.get("distance", 0),
                 "moving_time": activity_data.get("moving_time"),
                 "elapsed_time": activity_data.get("elapsed_time"),
+                "average_heartrate": activity_data.get("average_heartrate"),
+                "max_heartrate": activity_data.get("max_heartrate"),
+                "total_elevation_gain": activity_data.get("total_elevation_gain"),
             })
 
         swim_activities = []
@@ -564,11 +594,18 @@ async def import_latest_activity(request: Request, athlete_id: Optional[int] = N
             if activity_data.get("type"):
                 distinct_types.add(activity_data.get("type"))
 
-        print(f"INFO: Imported {len(imported_activities)} activities, found {len(swim_activities)} swimming activities")
+        logger.info(
+            "Imported %s activities and found %s swimming activities",
+            len(imported_activities),
+            len(swim_activities),
+        )
         if len(swim_activities) == 0 and len(imported_activities) > 0:
-            print(f"WARNING: No swimming activities found in {len(imported_activities)} activities from page 1. "
-                  f"Distinct sport_type values: {sorted(distinct_sport_types)}, "
-                  f"Distinct type values: {sorted(distinct_types)}")
+            logger.warning(
+                "No swimming activities found in %s imported activities from page 1. sport_types=%s types=%s",
+                len(imported_activities),
+                sorted(distinct_sport_types),
+                sorted(distinct_types),
+            )
 
         return {
             "status": "success",
@@ -640,7 +677,11 @@ async def strava_status():
                 if token and token.user:
                     # Get athlete info from raw_json or construct from user
                     athlete_id = token.user.strava_athlete_id
-                    print(f"DEBUG: /strava/status returning athlete_id={athlete_id} for user_id={token.user.id}")
+                    logger.info(
+                        "/strava/status returning athlete_id=%s for user_id=%s",
+                        athlete_id,
+                        token.user.id,
+                    )
                     return {
                         "connected": True,
                         "athlete_id": athlete_id,
@@ -652,11 +693,11 @@ async def strava_status():
                         }
                     }
                 else:
-                    print("DEBUG: /strava/status - No token found in database")
+                    logger.info("/strava/status found no token in database")
             finally:
                 db.close()
         except Exception as e:
-            print(f"WARNING: Error checking database for Strava status: {e}")
+            logger.warning("Error checking database for Strava status: %s", e)
     
     # Fall back to in-memory storage
     user_id = "default_user"  # TODO: Get from session
@@ -836,7 +877,7 @@ async def token_check(athlete_id: Optional[int] = None):
         raise
     except Exception as e:
         # Safe error handling - don't leak internal details
-        print(f"ERROR: Token check failed for athlete_id={athlete_id}: {str(e)}")
+        logger.exception("Token check failed for athlete_id=%s", athlete_id)
         return {
             "valid": False,
             "error": "Failed to check token status"
@@ -868,11 +909,11 @@ async def analyze_multiple_strava_activities(request: Request, athlete_id: Optio
             try:
                 access_token = await ensure_valid_access_token(db, athlete_id)
                 if access_token:
-                    print(f"INFO: Using database token for athlete_id={athlete_id}")
+                    logger.info("Using database token for athlete_id=%s", athlete_id)
             finally:
                 db.close()
         except Exception as e:
-            print(f"WARNING: Failed to get token from database: {str(e)}, falling back to in-memory")
+            logger.warning("Failed to get token from database for athlete_id=%s, falling back to in-memory: %s", athlete_id, e)
     
     # Fallback to in-memory tokens (backward compatibility)
     if not access_token:
@@ -882,7 +923,7 @@ async def analyze_multiple_strava_activities(request: Request, athlete_id: Optio
             tokens = strava_tokens[user_id]
             access_token = tokens.get("access_token")
             if access_token:
-                print(f"INFO: Using in-memory token for user_id={user_id}")
+                logger.info("Using in-memory token for user_id=%s", user_id)
     
     if not access_token:
         raise HTTPException(
@@ -932,7 +973,7 @@ async def analyze_multiple_strava_activities(request: Request, athlete_id: Optio
                 
                 # Log activity type for debugging (multi-sport support)
                 sport_type = activity.get('sport_type', activity.get('type', 'unknown'))
-                print(f"INFO: Processing activity {activity_id} for comparison, sport_type: {sport_type}")
+                logger.info("Processing activity %s for comparison with sport_type=%s", activity_id, sport_type)
                 
                 # Fetch activity streams
                 streams_response = await client.get(
@@ -1007,11 +1048,11 @@ async def analyze_strava_activity(activity_id: int, athlete_id: Optional[int] = 
             try:
                 access_token = await ensure_valid_access_token(db, athlete_id)
                 if access_token:
-                    print(f"INFO: Using database token for athlete_id={athlete_id}")
+                    logger.info("Using database token for athlete_id=%s", athlete_id)
             finally:
                 db.close()
         except Exception as e:
-            print(f"WARNING: Failed to get token from database: {str(e)}, falling back to in-memory")
+            logger.warning("Failed to get token from database for athlete_id=%s, falling back to in-memory: %s", athlete_id, e)
     
     # Fallback to in-memory tokens (backward compatibility)
     if not access_token:
@@ -1021,7 +1062,7 @@ async def analyze_strava_activity(activity_id: int, athlete_id: Optional[int] = 
             tokens = strava_tokens[user_id]
             access_token = tokens.get("access_token")
             if access_token:
-                print(f"INFO: Using in-memory token for user_id={user_id}")
+                logger.info("Using in-memory token for user_id=%s", user_id)
     
     if not access_token:
         raise HTTPException(
@@ -1061,8 +1102,12 @@ async def analyze_strava_activity(activity_id: int, athlete_id: Optional[int] = 
                     error_detail = str(error_json)
                 except:
                     pass
-                print(f"ERROR: Strava authorization failed for activity {activity_id}: {error_detail}")
-                print(f"DEBUG: Token length: {len(access_token) if access_token else 0}")
+                logger.warning(
+                    "Strava authorization failed for activity %s detail=%s token_present=%s",
+                    activity_id,
+                    error_detail,
+                    bool(access_token),
+                )
                 raise HTTPException(
                     status_code=401,
                     detail=f"Strava authorization failed. The access token may be invalid or expired. Please reconnect your Strava account. Error: {error_detail}"
@@ -1073,7 +1118,7 @@ async def analyze_strava_activity(activity_id: int, athlete_id: Optional[int] = 
             
             # Log activity type for debugging (multi-sport support)
             sport_type = activity.get('sport_type', activity.get('type', 'unknown'))
-            print(f"INFO: Analyzing activity {activity_id}, sport_type: {sport_type}")
+            logger.info("Analyzing activity %s with sport_type=%s", activity_id, sport_type)
             
             # Fetch activity streams (detailed time-series data)
             streams_response = await client.get(
@@ -1104,7 +1149,7 @@ async def analyze_strava_activity(activity_id: int, athlete_id: Optional[int] = 
                             }
                 else:
                     # Unexpected format - log and use empty dict
-                    print(f"Warning: Unexpected streams format: {type(streams_data)}")
+                    logger.warning("Unexpected streams format: %s", type(streams_data))
                     streams = {}
             
             # Convert Strava data to DataFrame

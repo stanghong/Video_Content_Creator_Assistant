@@ -1,60 +1,44 @@
-# Coros Fit Data Analysis
+# Coros Fit
 
-A comprehensive workout analysis dashboard for Coros fitness device data, with focus on swimming workout analysis.
+Coros Fit is a FastAPI-based training dashboard that analyzes uploaded workouts and Strava activities, then turns them into coaching-style feedback, trend views, and fitness insights.
 
-## Main Project: FastAPI Dashboard
+## Canonical App
 
-The primary application is located in `fastapi_dashboard/`. This is a full-stack web application for analyzing swimming workouts.
+The deployable application lives in `fastapi_dashboard/`.
 
-### Quick Start
+- App README: `fastapi_dashboard/README.md`
+- Render deployment guide: `fastapi_dashboard/DEPLOYMENT.md`
+- Render blueprint: `render.yaml` at the repo root
+
+## Quick Local Start
 
 ```bash
 cd fastapi_dashboard
+cp .env.example .env
 python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+source venv/bin/activate
 pip install -r requirements.txt
-cd backend
-python main.py
+./start.sh
 ```
 
-Then open http://localhost:8000 in your browser.
+Then open `http://localhost:8000`.
 
-See [fastapi_dashboard/README.md](fastapi_dashboard/README.md) for detailed documentation.
+## Render Deployment
 
-## Features
+This repo is prepared for Render Blueprint deploys.
 
-- 📊 **Swimming Workout Analysis**: Upload CSV files and get automated scoring
-- 🎯 **Grading System**: A/B/C/D grades based on multiple metrics
-- 📈 **Interactive Visualizations**: Speed trends, stroke rate analysis, and efficiency cloud plots
-- ✅ **Coaching Insights**: Pros/cons and next workout prescriptions
-- 🔄 **Workout Comparison**: Compare multiple workouts to track progress
+1. Push the repo to GitHub.
+2. In Render, create a new Blueprint and point it at this repo.
+3. Render will read the root `render.yaml` and deploy the web service from `fastapi_dashboard/`.
+4. Set the required environment variables in Render before the first real production use.
 
-## Project Structure
+See `fastapi_dashboard/DEPLOYMENT.md` for the exact environment variable list and callback setup.
 
-```
+## Repository Layout
+
+```text
 .
-├── fastapi_dashboard/          # Main web application
-│   ├── backend/               # FastAPI backend
-│   │   ├── main.py             # API server
-│   │   ├── analysis_engine.py  # Workout analysis logic
-│   │   └── comparison_engine.py # Multi-workout comparison
-│   ├── templates/              # HTML templates
-│   │   └── index.html         # Main dashboard UI
-│   ├── requirements.txt       # Python dependencies
-│   └── README.md              # Detailed documentation
-└── README.md                   # This file
+├── fastapi_dashboard/   # FastAPI app, templates, scripts, docs
+├── render.yaml          # Canonical Render Blueprint config
+└── README.md            # Repository overview
 ```
-
-## Legacy Scripts
-
-The root directory contains legacy analysis scripts:
-- `analyze_workouts.py` - Standalone workout analysis
-- `generate_swim_dashboard.py` - Static dashboard generator
-- `plot_hr_vs_pace.py` - Heart rate vs pace analysis
-- `convert_fit_to_csv.py` - FIT file converter
-
-These are kept for reference but the main development focus is on the FastAPI dashboard.
-
-## License
-
-See individual files for license information.

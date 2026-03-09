@@ -194,7 +194,7 @@ elif isinstance(streams_data, list):
 OAuth kept failing with "invalid Application" errors.
 
 **The Root Cause:**
-Client Secret had a typo: `b7ee5d76764ba...` vs `b7ee5d7674ba...` (extra "6")
+Client secret had a copy-paste typo in one character.
 
 **What to Watch:**
 - ✅ Double-check credentials when copying from Strava

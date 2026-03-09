@@ -1,178 +1,158 @@
-# Deployment Guide for Render.com
+# Render Deployment Guide
 
-This guide will help you deploy the Swimming Workout Dashboard to Render.com.
+This is the canonical deployment guide for Coros Fit on Render.
 
-## Prerequisites
+## Deployment Model
 
-- GitHub account with the repository pushed
-- Render.com account (free tier available)
+The repository root contains the Render Blueprint file:
 
-## Step-by-Step Deployment
+- `render.yaml`
 
-### Step 1: Sign up / Log in to Render
+That blueprint deploys the web service from:
 
-1. Go to [https://render.com](https://render.com)
-2. Sign up or log in (you can use GitHub to sign in)
+- `fastapi_dashboard/`
 
-### Step 2: Create a New Web Service
+Health check endpoint:
 
-1. Click **"New +"** button in the dashboard
-2. Select **"Web Service"**
-3. Connect your GitHub account if not already connected
-4. Select the repository: `stanghong/coros-fit-analysis`
+- `/api/health`
 
-### Step 3: Configure the Service
+## Render Setup
 
-Use these settings:
+### 1. Create the service from the repo root
 
-**Basic Settings:**
-- **Name**: `swimming-workout-dashboard` (or any name you prefer)
-- **Region**: Choose closest to you (e.g., `Oregon (US West)`)
-- **Branch**: `main`
-- **Root Directory**: `fastapi_dashboard`
+In Render:
 
-**Build & Deploy:**
-- **Environment**: `Python 3`
-- **Build Command**: 
-  ```bash
-  pip install -r requirements.txt
-  ```
-- **Start Command**: 
-  ```bash
-  uvicorn backend.main:app --host 0.0.0.0 --port $PORT
-  ```
+1. Choose `New +`.
+2. Select `Blueprint`.
+3. Connect this repository.
+4. Confirm Render reads the root `render.yaml`.
 
-**Advanced Settings (optional):**
-- **Python Version**: `3.12.0` (or latest available)
-- **Auto-Deploy**: `Yes` (deploys on every push to main)
+### 2. Confirm build and start commands
 
-### Step 4: Deploy
+The blueprint uses:
 
-1. Click **"Create Web Service"**
-2. Render will start building your application
-3. Wait for the build to complete (usually 2-5 minutes)
-4. Once deployed, you'll get a URL like: `https://swimming-workout-dashboard.onrender.com`
+```bash
+pip install --upgrade pip && pip install -r requirements.txt
+```
 
-### Step 5: Verify Deployment
+and
 
-1. Visit your Render URL
-2. You should see the Swimming Workout Dashboard
-3. Test by uploading a CSV file
+```bash
+python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+```
 
 ## Environment Variables
 
-### Required for Database
+### Required for a production deploy with persistent Strava features
 
-**DATABASE_URL** (Required for database features)
-- Your Supabase PostgreSQL connection string
-- Format: `postgresql://postgres:[PASSWORD]@[PROJECT].supabase.co:5432/postgres?sslmode=require`
-- **Important**: Use Supabase Connection Pooler for Render (port 6543):
-  - Go to Supabase Dashboard → Settings → Database → Connection Pooling
-  - Use "Transaction" mode connection string
-  - It will use port `6543` instead of `5432`
-  - Example: `postgresql://postgres.xxx:[PASSWORD]@aws-0-us-west-1.pooler.supabase.com:6543/postgres?sslmode=require`
-- **Password encoding**: Special characters must be URL-encoded:
-  - `@` → `%40`
-  - `#` → `%23`
-  - `%` → `%25`
+- `DATABASE_URL`
+- `ENV=production`
+- `LOG_LEVEL=INFO`
+- `CORS_ORIGINS=https://your-render-domain.onrender.com`
 
-**DB_AUTO_CREATE** (Optional, default: `false`)
-- Set to `true` to automatically create database tables on startup
-- Set to `false` to skip auto-creation (use migrations instead)
-- **Recommended**: `true` for initial setup, `false` for production
+### Required for Strava OAuth
 
-### Feature Flags
+- `STRAVA_ENABLED=true`
+- `STRAVA_CLIENT_ID`
+- `STRAVA_CLIENT_SECRET`
+- `STRAVA_REDIRECT_URI=https://your-render-domain.onrender.com/strava/callback`
 
-**STRAVA_ENABLED** (Optional, default: `false`)
-- Set to `true` to enable Strava integration features
-- Set to `false` to disable Strava (MVP works without it)
-- This allows you to deploy the working MVP without Strava configured
+### Optional
 
-**ENV** (Optional)
-- Set to `dev` to enable development-only endpoints
-- Leave unset or set to `production` for production
+- `STRAVA_SCOPE=activity:read_all`
+- `MAX_UPLOAD_BYTES=10485760`
+- `BACKGROUND_SYNC_ENABLED=false`
 
-To add environment variables in Render:
-- Render Dashboard → Your Service → Environment → Add Environment Variable
+## Database Guidance
 
-## Troubleshooting
+Use a PostgreSQL connection string. Example shape:
 
-### Database Connection Errors
+```bash
+DATABASE_URL=postgresql://postgres:YOUR_URL_ENCODED_PASSWORD@db.YOUR_PROJECT.supabase.co:5432/postgres?sslmode=require
+```
 
-**Error: "Network is unreachable" or "Connection refused"**
+Notes:
+- URL-encode special characters in passwords.
+- If `sslmode=require` is missing, the app adds it automatically.
+- Without `DATABASE_URL`, the app still boots, but persistent Strava tokens and several analytics features are degraded.
 
-This is common with Supabase on Render. Solutions:
+## Strava Callback Setup
 
-1. **Use Connection Pooler (Recommended)**
-   - Go to Supabase Dashboard → Settings → Database → Connection Pooling
-   - Enable "Transaction" mode
-   - Copy the connection string (uses port 6543)
-   - Update `DATABASE_URL` in Render with this connection string
-   - The pooler is more reliable for cloud/serverless deployments
+In your Strava app settings:
 
-2. **Verify DATABASE_URL Format**
-   - Must include `?sslmode=require`
-   - Password must be URL-encoded
-   - Check for typos in the connection string
+- Authorization Callback Domain: your Render hostname only
+- Redirect URI: must match `STRAVA_REDIRECT_URI` exactly
 
-3. **Check Supabase Firewall**
-   - Go to Supabase Dashboard → Settings → Database
-   - Check "Allowed IPs" - should allow all (0.0.0.0/0) or Render IPs
-   - Verify "Direct connection" is enabled if using port 5432
+Example:
 
-4. **Test Connection String Locally**
-   ```bash
-   psql "postgresql://postgres:password@db.xxx.supabase.co:5432/postgres?sslmode=require"
-   ```
+```text
+https://your-render-domain.onrender.com/strava/callback
+```
 
-See `RENDER_DB_TROUBLESHOOTING.md` for detailed troubleshooting.
+## First Deploy Checklist
 
-### Build Fails
+- [ ] Render deployed from the repo root
+- [ ] Health check passes at `/api/health`
+- [ ] `ENV=production`
+- [ ] `CORS_ORIGINS` set to the correct browser origin
+- [ ] `DATABASE_URL` set
+- [ ] Strava callback matches your live Render URL exactly
+- [ ] `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` set if Strava is enabled
 
-- Check the build logs in Render dashboard
-- Ensure `requirements.txt` is in the `fastapi_dashboard/` directory
-- Verify Python version compatibility
-- Check that all dependencies are listed in `requirements.txt`
+## Post-Deploy Smoke Tests
 
-### App Crashes on Start
+Run these against the live Render URL:
 
-- Check the logs in Render dashboard
-- Ensure the start command is correct
-- Verify the PORT environment variable is being used
-- Check if DATABASE_URL is set (app will work without it, but database features disabled)
+```bash
+curl https://your-render-domain.onrender.com/api/health
+curl https://your-render-domain.onrender.com/api/config
+```
 
-### File Upload Issues
+Expected outcomes:
+- `/api/health` returns success
+- `/api/config` returns the feature flags you expect
 
-- Render has file size limits on free tier
-- Check that uploads directory has write permissions
-- Verify CORS settings if accessing from different domain
+If Strava is enabled, test:
+- connect flow
+- callback redirect
+- activity import
+- single activity analysis
 
-## Updating Your Deployment
+## Common Failure Modes
 
-Every time you push to the `main` branch, Render will automatically:
-1. Pull the latest code
-2. Rebuild the application
-3. Deploy the new version
+### Build succeeds but app behavior is wrong
 
-You can also manually trigger a deploy from the Render dashboard.
+Usually caused by missing environment variables.
 
-## Free Tier Limitations
+Check:
+- `DATABASE_URL`
+- `STRAVA_ENABLED`
+- `STRAVA_CLIENT_ID`
+- `STRAVA_CLIENT_SECRET`
+- `STRAVA_REDIRECT_URI`
+- `CORS_ORIGINS`
 
-- Services spin down after 15 minutes of inactivity
-- First request after spin-down may take 30-60 seconds
-- 750 hours/month free (enough for always-on for ~1 month)
-- Upgrade to paid plan for always-on service
+### Strava login succeeds but callback/import fails
 
-## Custom Domain (Optional)
+Most often one of these:
+- redirect URI mismatch
+- missing client secret
+- token persistence unavailable because `DATABASE_URL` is missing
 
-1. Go to your service settings
-2. Click "Custom Domains"
-3. Add your domain
-4. Follow DNS configuration instructions
+### Browser cannot call the API
 
-## Support
+Check `CORS_ORIGINS`. In production it should be explicit, not `*`.
 
-If you encounter issues:
-1. Check Render logs: Dashboard → Your Service → Logs
-2. Check application logs in the service
-3. Review Render documentation: https://render.com/docs
+## Local Verification Before Deploy
+
+```bash
+cd fastapi_dashboard
+cp .env.example .env
+./start.sh
+```
+
+If you need Strava locally:
+
+```bash
+./setup_strava.sh
+```
